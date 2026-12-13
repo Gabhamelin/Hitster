@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e2629">
+<title>Palmarès</title>
+<meta name="description" content="Jeu musical de soirée sur un seul téléphone : écoute un extrait, place la chanson au bon endroit dans ta ligne du temps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e2629;--bg2:#15373b;--bg3:#1d474c;--ink:#f6f1e7;--mute:#a9c3bf;--card:#fffaf1;--cink:#1c1a17;--acc:#ff6b4a;--acc2:#ffd166;--ok:#3fd47f;--bad:#ff5252}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+h1,h2,.yr{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.scr.on{display:flex}
+.wrap{width:100%;max-width:560px;margin:0 auto;padding:0 18px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 22px;border-radius:16px;background:var(--acc);color:#1b0d08;font-weight:800;font-size:18px;width:100%;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{background:var(--bg3);color:var(--mute);cursor:default}
+.btn.ghost{background:var(--bg2);color:var(--ink)}
+.lnk{color:var(--mute);text-decoration:underline;font-size:15px;min-height:44px;padding:0 8px}
+.muted{color:var(--mute)}
+
+/* Setup */
+#setup{overflow-y:auto;display:none}
+#setup.on{display:block}
+.hero{background:var(--bg2);padding:28px 0 22px;text-align:center}
+.hero svg{width:min(62vw,250px);height:auto;display:block;margin:0 auto 12px}
+.hero h1{font-size:clamp(40px,12vw,56px);color:var(--acc2)}
+.hero p{margin:8px auto 0;max-width:34ch;color:var(--mute)}
+.sec{padding:22px 0 4px}
+.sec h2{font-family:Outfit,sans-serif;font-weight:800;font-size:19px;margin:0 0 10px}
+.pl{display:flex;gap:8px;margin-bottom:8px}
+.pl input{flex:1;height:50px;border-radius:12px;border:2px solid var(--bg3);background:var(--bg2);color:var(--ink);font:600 17px Outfit,sans-serif;padding:0 14px}
+.pl input:focus{border-color:var(--acc2);outline:0}
+.pl button{width:50px;height:50px;border-radius:12px;background:var(--bg2);color:var(--mute);font-size:24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--bg3);background:var(--bg2);font-weight:600}
+.chip[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:#221a00}
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:14px;padding:12px 14px}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#1b0d08;font:16px/30px Bungee,sans-serif;text-align:center}
+.foot{padding:22px 0 30px;display:grid;gap:10px}
+.note{font-size:13px;color:var(--mute);text-align:center;margin:6px 0 0}
+
+/* Pass */
+#pass{align-items:center;justify-content:center;text-align:center;background:var(--bg2)}
+#pass .yr{font-size:clamp(44px,14vw,72px);color:var(--acc2);word-break:break-word;margin:8px 0 6px}
+#pass .wrap{display:grid;gap:14px}
+.mini{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;color:var(--mute);font-size:15px}
+.mini b{color:var(--ink)}
+
+/* Turn */
+.top{display:flex;align-items:center;gap:10px;padding-block:10px;min-height:60px}
+.top .who{flex:1;font-weight:800;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .cnt{background:var(--bg3);border-radius:999px;padding:4px 12px;font-weight:600;white-space:nowrap}
+.top button{width:44px;height:44px;border-radius:12px;background:var(--bg2);display:grid;place-items:center}
+.deck{background:var(--bg2);padding:12px 0 14px}
+.deck .wrap{display:flex;align-items:center;gap:16px}
+.tt{flex:none;width:clamp(130px,40vw,190px);height:auto}
+.rec{transform-origin:100px 100px}
+.spin .rec{animation:sp 1.8s linear infinite}
+.arm{transform-origin:176px 26px;transition:transform .5s}
+.spin .arm{transform:rotate(24deg)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ctl{flex:1;display:grid;gap:10px}
+.play{width:76px;height:76px;border-radius:50%;background:var(--acc);display:grid;place-items:center;box-shadow:0 6px 0 #b8412a}
+.play:active{transform:translateY(3px);box-shadow:0 3px 0 #b8412a}
+.play svg{width:34px;height:34px;fill:#1b0d08}
+.bar{height:8px;border-radius:9px;background:var(--bg);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc2)}
+.st{font-size:15px;color:var(--mute);min-height:22px}
+.q{padding-block:14px 6px;font-weight:800;font-size:18px}
+.tl{flex:1;overflow-y:auto;padding-bottom:16px;overscroll-behavior:contain}
+.slot{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;color:var(--mute);font-weight:600;font-size:15px}
+.slot::before,.slot::after{content:"";flex:1;border-top:2px dashed var(--bg3)}
+.slot span{padding:4px 12px;border-radius:999px;border:2px dashed var(--bg3)}
+.slot.sel{min-height:76px}
+.slot.sel::before,.slot.sel::after{display:none}
+.slot.sel span{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;border:2px dashed var(--acc2);border-radius:14px;background:rgba(255,209,102,.1);color:var(--acc2);font:22px Bungee,sans-serif}
+.card{display:flex;align-items:center;gap:14px;background:var(--card);color:var(--cink);border-radius:14px;padding:10px 14px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.card .yr{font-size:28px;color:#c2412a;flex:none}
+.card .tx{line-height:1.25}
+.card b{display:block;font-size:16px}
+.card small{font-size:14px;color:#5b554c}
+.err{background:#40201f;padding:12px 0}
+.err p{margin:0 0 10px;font-size:15px}
+.err small{color:var(--mute)}
+.act{padding:12px 0 14px;background:var(--bg);border-top:1px solid var(--bg3)}
+
+/* Sheets */
+.sheet{position:fixed;inset:0;display:none;align-items:flex-end;background:rgba(4,14,16,.7);z-index:5}
+.sheet.on{display:flex}
+.sheet .in{width:100%;max-width:560px;margin:0 auto;background:var(--bg2);border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0));max-height:92%;overflow-y:auto}
+.res{display:flex;align-items:center;gap:10px;font:26px Bungee,sans-serif;margin-bottom:6px}
+.res.ok{color:var(--ok)}.res.ko{color:var(--bad)}
+.big{display:flex;gap:14px;align-items:center;background:var(--card);color:var(--cink);border-radius:18px;padding:12px;margin:12px 0}
+.big img{width:96px;height:96px;border-radius:10px;flex:none;background:#ddd}
+.big .yr{font-size:40px;color:#c2412a}
+.big b{display:block;font-size:18px;line-height:1.2}
+.big small{display:block;color:#5b554c;font-size:15px}
+.big a{display:inline-block;margin-top:4px;font-size:13px;color:#5b554c}
+.why{color:var(--mute);margin:0 0 14px}
+.sc{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.sc li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--bg);border-radius:12px;padding:10px 14px;font-weight:600}
+.sc .yr{font-size:20px;color:var(--acc2)}
+.sc .n{font:20px Bungee,sans-serif}
+.sc .cur{outline:2px solid var(--acc2)}
+.row{display:grid;gap:10px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0));transform:translateX(-50%);background:var(--acc2);color:#221a00;font-weight:600;padding:10px 16px;border-radius:12px;z-index:9;display:none;max-width:90vw;text-align:center}
+.toast.on{display:block}
+
+/* End */
+#end{overflow-y:auto;display:none;background:var(--bg2)}
+#end.on{display:block}
+#end .wrap{padding-top:40px;padding-bottom:30px}
+#end h1{font-size:clamp(36px,11vw,52px);color:var(--acc2);margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){.spin .rec{animation:none}.arm{transition:none}.btn{transition:none}}
+</style>
+</head>
+<body>
+
+<section id="setup" class="scr on" aria-label="Préparer la partie">
+  <div class="hero">
+    <div class="wrap">
+      <svg viewBox="0 0 220 220" aria-hidden="true">
+        <circle cx="110" cy="110" r="104" fill="#111"/>
+        <circle cx="110" cy="110" r="92" fill="none" stroke="#262626" stroke-width="2"/>
+        <circle cx="110" cy="110" r="80" fill="none" stroke="#222" stroke-width="2"/>
+        <circle cx="110" cy="110" r="68" fill="none" stroke="#262626" stroke-width="2"/>
+        <circle cx="110" cy="110" r="56" fill="none" stroke="#222" stroke-width="2"/>
+        <path d="M40 70 A80 80 0 0 1 90 32" stroke="#3a3a3a" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <circle cx="110" cy="110" r="40" fill="#ff6b4a"/>
+        <circle cx="110" cy="110" r="40" fill="none" stroke="#ffd166" stroke-width="4"/>
+        <text x="110" y="104" text-anchor="middle" font-family="Bungee,Impact" font-size="13" fill="#1b0d08">19??</text>
+        <text x="110" y="126" text-anchor="middle" font-family="Bungee,Impact" font-size="13" fill="#1b0d08">20??</text>
+        <circle cx="110" cy="110" r="4" fill="#111"/>
+      </svg>
+      <h1>Palmarès</h1>
+      <p>Écoute l'extrait, devine l'époque, place la chanson dans ta ligne du temps.</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="sec">
+      <h2>Joueurs ou équipes</h2>
+      <div id="plist"></div>
+      <button class="btn ghost" id="addp" type="button">+ Ajouter un joueur</button>
+    </div>
+    <div class="sec">
+      <h2>Musique</h2>
+      <div class="chips" id="filt" role="group" aria-label="Choix de musique">
+        <button class="chip" type="button" data-f="all" aria-pressed="true">Mélange</button>
+        <button class="chip" type="button" data-f="franco" aria-pressed="false">Franco seulement</button>
+        <button class="chip" type="button" data-f="anglo" aria-pressed="false">Anglo seulement</button>
+      </div>
+      <p class="note" id="poolinfo" style="text-align:left"></p>
+      <button class="btn ghost" id="tsnd" type="button" style="margin-top:12px">Tester le son</button>
+      <p class="note" id="tst" role="status" style="text-align:left"></p>
+    </div>
+    <div class="sec">
+      <h2>Comment on joue</h2>
+      <ol class="steps">
+        <li>Chacun commence avec une chanson déjà dévoilée dans sa ligne du temps.</li>
+        <li>À ton tour, écoute l'extrait et touche l'endroit où la chanson va : avant, entre ou après tes cartes.</li>
+        <li>Bonne place : tu gardes la carte. Mauvaise : elle est perdue. On joue tant qu'on veut, le plus de cartes gagne.</li>
+      </ol>
+    </div>
+    <div class="foot">
+      <button class="btn" id="start" type="button">Commencer</button>
+      <button class="btn ghost" id="resume" type="button" hidden>Reprendre la partie</button>
+      <p class="note">Extraits de 30 secondes fournis par Apple Music. L'année est celle de la première sortie de la chanson.</p>
+    </div>
+  </div>
+</section>
+
+<section id="pass" class="scr" aria-label="Changement de joueur">
+  <div class="wrap">
+    <p class="muted">Passe le téléphone à</p>
+    <div class="yr" id="pname"></div>
+    <div class="mini" id="pmini"></div>
+    <button class="btn" id="go" type="button">C'est parti</button>
+    <button class="lnk" id="pscores" type="button">Voir les scores</button>
+  </div>
+</section>
+
+<section id="turn" class="scr" aria-label="Tour de jeu">
+  <div class="wrap top">
+    <div class="who" id="tname"></div>
+    <div class="cnt" id="tcnt"></div>
+    <button type="button" id="menu" aria-label="Scores et options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="5" width="18" height="2.5" rx="1"/><rect x="3" y="11" width="18" height="2.5" rx="1"/><rect x="3" y="17" width="18" height="2.5" rx="1"/></svg></button>
+  </div>
+  <div class="deck">
+    <div class="wrap">
+      <svg class="tt" id="tt" viewBox="0 0 220 200" aria-hidden="true">
+        <rect x="4" y="6" width="212" height="190" rx="18" fill="#0b1f22"/>
+        <rect x="4" y="6" width="212" height="8" rx="4" fill="#2a5a5f"/>
+        <circle cx="100" cy="104" r="86" fill="#050505"/>
+        <g class="rec">
+          <circle cx="100" cy="100" r="84" fill="#141414"/>
+          <circle cx="100" cy="100" r="74" fill="none" stroke="#242424" stroke-width="2"/>
+          <circle cx="100" cy="100" r="64" fill="none" stroke="#202020" stroke-width="2"/>
+          <circle cx="100" cy="100" r="54" fill="none" stroke="#242424" stroke-width="2"/>
+          <path d="M38 66 A70 70 0 0 1 80 32" stroke="#3c3c3c" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="32" fill="#ff6b4a"/>
+          <path d="M100 68 A32 32 0 0 1 132 100 L100 100 Z" fill="#ffd166"/>
+          <circle cx="100" cy="100" r="4" fill="#0b1f22"/>
+        </g>
+        <g class="arm">
+          <circle cx="176" cy="26" r="12" fill="#2a5a5f"/>
+          <circle cx="176" cy="26" r="5" fill="#9fc4c0"/>
+          <path d="M176 26 L188 120 L170 156" stroke="#c9dbd8" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="160" y="150" width="18" height="12" rx="3" fill="#ffd166" transform="rotate(-30 169 156)"/>
+        </g>
+      </svg>
+      <div class="ctl">
+        <button class="play" id="play" type="button" aria-label="Écouter l'extrait"><svg id="pico" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+        <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+        <div class="st" id="stat">Touche pour écouter</div>
+      </div>
+    </div>
+  </div>
+  <div class="err" id="err" hidden><div class="wrap">
+    <p><b>Le son ne passe pas.</b> Si le jeu est ouvert dans l'app Claude ou dans un aperçu de fichier, ouvre plutôt ton lien directement dans Chrome. Sinon, vérifie ta connexion internet. <small id="errwhy"></small></p>
+    <button class="btn ghost" id="retry" type="button">Réessayer</button>
+  </div></div>
+  <div class="wrap q">Où va cette chanson ?</div>
+  <div class="tl"><div class="wrap" id="tl"></div></div>
+  <div class="act"><div class="wrap row">
+    <button class="btn" id="valid" type="button" disabled>Choisis un endroit</button>
+  </div></div>
+</section>
+
+<section id="end" class="scr" aria-label="Fin de partie">
+  <div class="wrap">
+    <h1>Fin de la partie</h1>
+    <p class="muted" id="endmsg"></p>
+    <ul class="sc" id="endsc"></ul>
+    <div class="row">
+      <button class="btn" id="again" type="button">Nouvelle partie</button>
+    </div>
+  </div>
+</section>
+
+<div class="sheet" id="reveal" role="dialog" aria-modal="true" aria-labelledby="rtitle">
+  <div class="in">
+    <div class="res" id="rtitle"></div>
+    <div class="big" id="rcard"></div>
+    <p class="why" id="rwhy"></p>
+    <button class="btn" id="next" type="button">Joueur suivant</button>
+  </div>
+</div>
+
+<div class="sheet" id="scores" role="dialog" aria-modal="true" aria-labelledby="stitle">
+  <div class="in">
+    <div class="res" id="stitle" style="color:var(--acc2)">Scores</div>
+    <ul class="sc" id="sclist"></ul>
+    <p class="note" id="decknote" style="margin-bottom:14px"></p>
+    <div class="row">
+      <button class="btn" id="sclose" type="button">Retour au jeu</button>
+      <button class="btn ghost" id="skip" type="button">Pas de son ? Changer de chanson</button>
+      <button class="btn ghost" id="finish" type="button">Terminer la partie</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const SONGS=[{"a":"Céline Dion","t":"Pour que tu m'aimes encore","y":1995,"g":"q","id":203133177,"c":203133169,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/34/32/ca/3432ca69-bd1e-1800-a5ad-196fd979f4a1/mzaf_16220756755452262725.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1a/a6/5f/1aa65fde-28a1-7557-0094-d3051bdea898/828768766521.jpg/100x100bb.jpg"},{"a":"Céline Dion","t":"D'amour ou d'amitié","y":1982,"g":"q","id":271266710,"c":271266698,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ea/f8/8c/eaf88cc7-4be5-8822-9941-5cda798503c0/mzaf_12316971854122685001.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/57/a4/d4/mzi.ccbpkspm.jpg/100x100bb.jpg"},{"a":"Céline Dion","t":"S'il suffisait d'aimer","y":1998,"g":"q","id":212138062,"c":212137941,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f3/84/91/f384911f-048e-2f83-37ed-fd4b50aef59d/mzaf_11031377283765225345.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music7/v4/39/89/84/3989848b-baee-e0f0-5eed-e4b0ad03d5ec/dj.rsflhnnp.jpg/100x100bb.jpg"},{"a":"Harmonium","t":"Pour un instant","y":1974,"g":"q","id":1443505675,"c":1443504921,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c3/46/ec/c346ec60-8512-fe37-862c-c0c412ff4d8f/mzaf_16220474568740740164.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/f0/e3/1a/f0e31a43-aaf4-b72c-1853-2ce02ef1960e/00042283399129.rgb.jpg/100x100bb.jpg"},{"a":"Harmonium","t":"Un musicien parmi tant d'autres","y":1974,"g":"q","id":1443505871,"c":1443504921,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6b/7e/5f/6b7e5fb3-8d4d-c66b-ebc9-30b40bc19c17/mzaf_1942300617420705761.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/f0/e3/1a/f0e31a43-aaf4-b72c-1853-2ce02ef1960e/00042283399129.rgb.jpg/100x100bb.jpg"},{"a":"Beau Dommage","t":"La complainte du phoque en Alaska","y":1974,"g":"q","id":714348405,"c":714348147,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/17/94/0f/17940f2f-ee93-4472-1edc-5e0a0a86242a/mzaf_575311763199606105.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/5f/40/1a/5f401a61-91dc-f1b2-8c9e-9d7e827c125b/00724387523456.rgb.jpg/100x100bb.jpg"},{"a":"Robert Charlebois","t":"Lindberg","y":1968,"g":"q","id":766555163,"c":766555128,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/03/50/4b/03504b5d-bf06-54f9-db8a-8a330e06147e/mzaf_13203282306376278086.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/2f/42/e7/2f42e75c-5f40-59be-a8bd-c98df9eae756/cover.jpg/100x100bb.jpg"},{"a":"Robert Charlebois","t":"Je reviendrai à Montréal","y":1976,"g":"q","id":1575308184,"c":1575307857,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/19/2b/12/192b12c3-b25d-c78c-07b3-87cd1625f487/mzaf_7233911599824531014.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/e6/b9/10/e6b9104c-226b-3db4-9bd8-e9f6f035c64b/cover.jpg/100x100bb.jpg"},{"a":"Robert Charlebois","t":"Ordinaire","y":1970,"g":"q","id":284826991,"c":284826921,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/fc/6f/99/fc6f990c-2263-9c11-d4fe-b911b3d3785f/mzaf_8899370972756534619.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/63/73/fe/mzi.pxoengnz.jpg/100x100bb.jpg"},{"a":"Les Colocs","t":"Julie","y":1993,"g":"q","id":308138408,"c":308138176,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ba/ca/7f/baca7f64-c14e-4fd5-e7d1-baab90fcaa3e/mzaf_5734500429109510656.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/22/f8/c1/22f8c157-9b27-d6a1-726c-5d047c89865a/mzi.jyjtlbih.jpg/100x100bb.jpg"},{"a":"Les Colocs","t":"Tassez-vous de d'là","y":1998,"g":"q","id":1551611129,"c":1551611108,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview124/v4/a9/11/2f/a9112f73-9ffd-29a9-4bfa-8dc5c7a67aa6/mzaf_12467856789597310292.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/9e/c2/6c/9ec26cea-aad2-5679-ed0b-a9742ed01e4b/190374951197.jpg/100x100bb.jpg"},{"a":"Les Colocs","t":"Belzébuth","y":1998,"g":"q","id":1551611114,"c":1551611108,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview124/v4/bf/cc/e4/bfcce493-3ea0-1d25-4a7b-a9ed92ef81ce/mzaf_10396996594746012069.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/9e/c2/6c/9ec26cea-aad2-5679-ed0b-a9742ed01e4b/190374951197.jpg/100x100bb.jpg"},{"a":"Kevin Parent","t":"Father on the Go","y":1995,"g":"q","id":287291368,"c":287291331,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ef/7c/71/ef7c71fb-0982-2598-9ce5-1dd0b8996403/mzaf_13642697961261864326.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music18/v4/64/f1/54/64f154f1-01d8-4d6a-841d-dddb3d530699/dj.zbfdjguz.jpg/100x100bb.jpg"},{"a":"Kevin Parent","t":"Seigneur","y":1995,"g":"q","id":287291347,"c":287291331,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2a/50/9d/2a509dcf-3e0b-bcbe-0367-b877a750974c/mzaf_9497365721381100695.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music18/v4/64/f1/54/64f154f1-01d8-4d6a-841d-dddb3d530699/dj.zbfdjguz.jpg/100x100bb.jpg"},{"a":"Éric Lapointe","t":"N'importe quoi","y":1994,"g":"q","id":295112107,"c":295112099,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/99/40/68/994068e7-f7d8-9c75-3a81-5be31bcc10d7/mzaf_16474261176014722734.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/cc/57/5b/mzi.nnetfrhr.jpg/100x100bb.jpg"},{"a":"Éric Lapointe","t":"Terre promise","y":1994,"g":"q","id":295112105,"c":295112099,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/14/6f/b0/146fb0b8-8c54-58ea-98a2-a21b3a0e82d8/mzaf_15674268684268597043.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/cc/57/5b/mzi.nnetfrhr.jpg/100x100bb.jpg"},{"a":"Jean Leloup","t":"1990","y":1990,"g":"q","id":1551600096,"c":1551599456,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview114/v4/79/a3/98/79a39804-04cb-4995-a728-9349322229c3/mzaf_5950537237436496873.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/50/84/67/5084678e-25c0-f633-c144-fff42d030d2f/190374952569.jpg/100x100bb.jpg"},{"a":"Jean Leloup","t":"Isabelle","y":1990,"g":"q","id":1551599658,"c":1551599456,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview114/v4/79/2e/a2/792ea2ad-16e6-f20a-369a-7018bc39da7c/mzaf_15504787493694360363.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/50/84/67/5084678e-25c0-f633-c144-fff42d030d2f/190374952569.jpg/100x100bb.jpg"},{"a":"Daniel Bélanger","t":"Opium","y":1992,"g":"q","id":1551597598,"c":1551597175,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview124/v4/41/e7/3f/41e73f18-df89-3bc6-ca51-0b2088805bb2/mzaf_9726970191906707628.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/1d/13/c1/1d13c104-830c-2ff1-23f5-7cb866b6fa7f/190374950237.jpg/100x100bb.jpg"},{"a":"Daniel Bélanger","t":"Sortez-moi de moi","y":1996,"g":"q","id":1551598530,"c":1551598524,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview114/v4/8a/bc/7d/8abc7de1-37ce-1a8f-8070-287390db3f97/mzaf_18342409208265388637.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/1f/31/40/1f3140d0-801e-5c2c-ae58-8528e2853035/190374950251.jpg/100x100bb.jpg"},{"a":"Daniel Bélanger","t":"Rêver mieux","y":2001,"g":"q","id":1551592645,"c":1551592276,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview114/v4/30/a5/0a/30a50a87-7788-0a6b-7b5d-a0768e36be37/mzaf_16650257580673422319.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/6a/44/98/6a44987c-6b14-7609-f285-39a4d38530f1/190374950268.jpg/100x100bb.jpg"},{"a":"Les Cowboys Fringants","t":"Les étoiles filantes","y":2004,"g":"q","id":1048261791,"c":1048261778,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/86/97/ad86977b-f83c-0e42-9b16-27d50a28f20d/mzaf_13525371548076504081.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music6/v4/8e/37/99/8e379991-126a-ee7b-6f83-ef5260fa707c/cover.jpg/100x100bb.jpg"},{"a":"Les Cowboys Fringants","t":"Toune d'automne","y":2002,"g":"q","id":1048261678,"c":1048261666,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c3/3c/cd/c33ccd02-328c-7944-8cac-f926ee42705c/mzaf_8783215684843685288.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music6/v4/74/2e/e2/742ee285-01c2-bfa6-6795-58ad6d598f9d/cover.jpg/100x100bb.jpg"},{"a":"Les Cowboys Fringants","t":"Ruelle Laurier","y":2002,"g":"q","id":1048262942,"c":1048261666,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3e/65/3d/3e653d13-9600-9f8a-aadd-64fb71007395/mzaf_14293973043668640509.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music6/v4/74/2e/e2/742ee285-01c2-bfa6-6795-58ad6d598f9d/cover.jpg/100x100bb.jpg"},{"a":"Mes Aïeux","t":"Dégénérations","y":2004,"g":"q","id":254869658,"c":254869647,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a7/e9/12/a7e912f7-2405-863b-d435-153b0bda7fd2/mzaf_695036037373595327.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c6/cb/ef/c6cbef43-3a32-fa16-33a7-ee5d2b3ae546/mzi.lyfuittj.jpg/100x100bb.jpg"},{"a":"Marie-Mai","t":"Emmène-moi","y":2007,"g":"q","id":1598653757,"c":1598653558,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5d/74/8d/5d748d63-725e-d8a2-7aa2-dc28bf36f2ea/mzaf_4648329566086903161.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/2a/06/d5/2a06d5e9-7b55-9bde-708c-83b80c7432ca/196292679052.jpg/100x100bb.jpg"},{"a":"Marie-Mai","t":"C.O.B.R.A.","y":2012,"g":"q","id":1599434225,"c":1599434213,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/82/2a/3b/822a3b65-e994-2d4e-d468-8f7e049dcd04/mzaf_6258924925370140208.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/bd/4c/88/bd4c8844-f65b-16cb-c571-ed49240b65fe/196292682274.jpg/100x100bb.jpg"},{"a":"Marie-Mai","t":"Sans cri ni haine","y":2012,"g":"q","id":1599435367,"c":1599434213,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1b/20/10/1b2010e5-1f7a-3be0-ca4d-4916fa21e95d/mzaf_3045356709926967704.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/bd/4c/88/bd4c8844-f65b-16cb-c571-ed49240b65fe/196292682274.jpg/100x100bb.jpg"},{"a":"Isabelle Boulay","t":"Parle-moi","y":2000,"g":"q","id":1551609710,"c":1551609704,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d8/28/79/d82879c5-baa5-993c-9537-27f9e80126e2/mzaf_12421142580453427059.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/7e/06/30/7e063064-cfa1-dc35-0b24-5f228c7ae362/190374950589.jpg/100x100bb.jpg"},{"a":"Ginette Reno","t":"Je ne suis qu'une chanson","y":1979,"g":"q","id":6825544436,"c":6825543612,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/76/33/78/76337829-0fba-159d-00fb-e796fd4e40ee/mzaf_9847984244543886008.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/70/a7/61/70a76139-cba1-8e73-536a-d7ec88747860/cover.jpg/100x100bb.jpg"},{"a":"Diane Dufresne","t":"J'ai rencontré l'homme de ma vie","y":1972,"g":"q","id":495732150,"c":495731997,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/3c/af/5e/3caf5ec0-f76f-f77a-209e-7521e2fde788/mzaf_14975891709337494400.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/dc/a6/52/mzi.ysfkjuxf.jpg/100x100bb.jpg"},{"a":"Paul Piché","t":"L'escalier","y":1980,"g":"q","id":1551596005,"c":1551595232,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview124/v4/a6/f1/15/a6f115a1-a1ec-d8f7-ea58-d055379155c4/mzaf_9195328952033479805.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/38/ad/2838ad9f-6030-6b10-aea3-e4a75c0cbc03/190374951722.jpg/100x100bb.jpg"},{"a":"Daniel Lavoie","t":"Ils s'aiment","y":1983,"g":"q","id":1678589784,"c":1678589566,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9e/d5/af/9ed5af16-8d17-5f22-90f0-afedc7abbc19/mzaf_10436285401338099207.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/5a/60/3d/5a603d5f-7c13-7676-8f5a-41982b09bcda/859771802616_cover.jpg/100x100bb.jpg"},{"a":"Roch Voisine","t":"Hélène","y":1989,"g":"q","id":1592585473,"c":1592585471,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8f/f4/a9/8ff4a973-67e8-ff8f-9157-bc1210764ee4/mzaf_4635566572180717978.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/10/ac/ed/10aced65-94a5-5909-cfc0-38dd8e1f5b15/21UM1IM17216.rgb.jpg/100x100bb.jpg"},{"a":"Roch Voisine","t":"La berceuse du petit diable","y":1989,"g":"q","id":1592585574,"c":1592585304,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5e/47/a2/5e47a252-572e-c629-4e1c-3514f663bfc2/mzaf_9780811010675635910.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/41/c8/74/41c874c9-c2de-223f-baeb-bc24bd093603/21UM1IM28338.rgb.jpg/100x100bb.jpg"},{"a":"Garou","t":"Seul","y":2000,"g":"q","id":253577409,"c":253576778,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f5/ff/1d/f5ff1d21-b7d9-6f0f-ba27-d06e9dec428e/mzaf_17101814685833090432.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/2e/33/40/mzi.rzawyrje.jpg/100x100bb.jpg"},{"a":"Les B.B.","t":"Fais attention","y":1988,"g":"q","id":282102766,"c":282102762,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/63/85/97/638597af-a2b4-8c41-ad48-b74570e9386f/mzaf_14186104767373343038.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/de/94/2e/de942e18-d480-69e3-bff9-6b42c598d822/340.jpg/100x100bb.jpg"},{"a":"Mitsou","t":"Bye Bye Mon Cowboy","y":1988,"g":"q","id":281971186,"c":281971160,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b7/97/d1/b797d132-dbc4-5d2b-344a-42fbc9046c49/mzaf_12287748937866305135.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/23/3d/64/233d64b2-9664-9015-75df-32dacf96ee8c/1832.jpg/100x100bb.jpg"},{"a":"Corneille","t":"Parce qu'on vient de loin","y":2002,"g":"q","id":553653027,"c":553652443,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/86/b3/6a/86b36a6a-22d9-7b04-b85b-6865f754ee89/mzaf_3049329844550051853.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/14/af/9a/14af9ad6-f83f-a6bb-6dd8-1477ea8d5495/1422.jpg/100x100bb.jpg"},{"a":"Loco Locass","t":"Libérez-nous des libéraux","y":2004,"g":"q","id":1551595786,"c":1551595537,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview114/v4/bc/d8/d4/bcd8d497-bbd5-2fee-d265-8e31728588f5/mzaf_14675567567282416301.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c8/33/48/c8334890-6867-dc0b-056b-301fbf17a29b/190374951258.jpg/100x100bb.jpg"},{"a":"Malajube","t":"Montréal -40°C","y":2006,"g":"q","id":1444378130,"c":1444377814,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/82/eb/6a/82eb6a35-3d42-448a-c1de-1b36fd39bc5a/mzaf_15993636149470595484.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/75/57/1e/75571ed2-4523-e3f5-188d-6ce0b7fc1652/00044003202092.rgb.jpg/100x100bb.jpg"},{"a":"Joe Dassin","t":"Les Champs-Élysées","y":1969,"g":"f","id":260903584,"c":260903048,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6d/f1/78/6df17811-96f5-01c2-fded-f85471abffd4/mzaf_8953027483554405908.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Features115/v4/40/02/99/40029920-1575-1769-6421-51a085ce0844/dj.dspmjezi.jpg/100x100bb.jpg"},{"a":"Joe Dassin","t":"L'été indien","y":1975,"g":"f","id":260903263,"c":260903048,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/79/92/75/799275a5-1769-4959-b5a2-c9e403d5773e/mzaf_7373487022851058567.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Features115/v4/40/02/99/40029920-1575-1769-6421-51a085ce0844/dj.dspmjezi.jpg/100x100bb.jpg"},{"a":"Édith Piaf","t":"Non, je ne regrette rien","y":1960,"g":"f","id":898079215,"c":898079170,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/19/4e/cb/194ecb24-f6fc-8374-18a3-848c8f1ee1de/mzaf_12497545742921257000.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/cb/63/77/cb637722-d7a7-5fbe-fbee-4d8f8f107539/cover.jpg/100x100bb.jpg"},{"a":"Édith Piaf","t":"La vie en rose","y":1947,"g":"f","id":266530057,"c":266530054,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/7b/8b/8c/7b8b8c01-fdad-c951-b027-f969c11ca70c/mzaf_10145468480838478569.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/98/d0/98/98d098f7-2873-8c4f-90b9-7b939397a2fd/mzi.fgtnngkp.jpg/100x100bb.jpg"},{"a":"Charles Aznavour","t":"La bohème","y":1965,"g":"f","id":1743413442,"c":1743413418,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/23/57/ca/2357cad1-c818-4ccc-2eb4-e09aab948083/mzaf_13264193577484048104.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a4/14/ab/a414ab4b-5f90-6ded-2f53-36ffb610ad6c/24UMGIM35045.rgb.jpg/100x100bb.jpg"},{"a":"Jacques Brel","t":"Ne me quitte pas","y":1959,"g":"f","id":1443591790,"c":1443591776,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f7/75/33/f7753364-560e-f05a-a98c-6e5f2f9962b3/mzaf_10715837821577951318.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/f0/2f/6d/f02f6d1c-b646-60c0-29cd-e890a5fe7ec9/00602527480107.rgb.jpg/100x100bb.jpg"},{"a":"Michel Sardou","t":"Les lacs du Connemara","y":1981,"g":"f","id":1446741091,"c":1446741089,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c6/dc/f2/c6dcf217-8682-2315-44c1-c388fd0f24cc/mzaf_15199933934344699782.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/65/6d/96/656d96dc-39d9-d90f-2907-3a7dc2986a41/10UMGIM27213.rgb.jpg/100x100bb.jpg"},{"a":"Francis Cabrel","t":"Je l'aime à mourir","y":1979,"g":"f","id":270148950,"c":270148936,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/17/69/c7/1769c7ee-19b7-7c91-83f3-8b61c3daa771/mzaf_10546935431127237633.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/88/de/fc/88defc3a-2a39-d49b-616c-183cadf4bd8f/886970836821.jpg/100x100bb.jpg"},{"a":"Indochine","t":"L'aventurier","y":1982,"g":"f","id":254294691,"c":254294689,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/eb/79/b7/eb79b79e-6783-4225-4331-6e0fac2646cc/mzaf_17876168266679953206.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/6e/d3/72/6ed37242-3029-11f3-b6c5-e760460d157f/4007192519590.jpg/100x100bb.jpg"},{"a":"Stromae","t":"Alors on danse","y":2009,"g":"f","id":1444872841,"c":1444872839,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/87/84/ae/8784ae2b-8e39-0053-23ad-940bf2f69d87/mzaf_16356168226426243495.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/a8/69/90/a869906a-dd48-b772-785b-871459b36df2/10UMGIM03438.rgb.jpg/100x100bb.jpg"},{"a":"Stromae","t":"Papaoutai","y":2013,"g":"f","id":1445166042,"c":1445165976,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/49/79/49/4979491e-b30f-48a3-3139-ae3335b090c5/mzaf_8133039916464517106.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/df/4e/f8/df4ef860-fa6c-d442-a2e3-47fcd35cc940/13UMGIM59162.rgb.jpg/100x100bb.jpg"},{"a":"Zaz","t":"Je veux","y":2010,"g":"f","id":693461512,"c":693461248,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/87/10/83/871083b9-3f9a-5cd0-38ae-a3fc1a6bdf95/mzaf_9494055021183912606.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/61/25/df/6125df84-b295-2378-fb64-9558873caed3/5099964436159.jpg/100x100bb.jpg"},{"a":"France Gall","t":"Ella, elle l'a","y":1987,"g":"f","id":543060736,"c":543060730,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d5/4c/0f/d54c0f45-f182-a322-9a08-8eff289909b0/mzaf_4468798740839411047.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/65/fe/18/65fe18fa-6ebb-9ac8-1ea8-f30594a72f47/825646585038.jpg/100x100bb.jpg"},{"a":"Desireless","t":"Voyage, voyage","y":1986,"g":"f","id":322417717,"c":322417715,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c7/24/06/c7240641-7035-44a8-f2d0-e2ee8f197e2b/mzaf_2041993949195620983.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/b0/ee/6a/b0ee6a7e-0bc9-74e5-df9e-f2afd6b341ae/mzi.xrstkqfb.jpg/100x100bb.jpg"},{"a":"Indila","t":"Dernière danse","y":2013,"g":"f","id":1440815153,"c":1440815145,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c6/c0/a7/c6c0a7a9-8e64-11d2-1146-5103b1c07004/mzaf_12112688470040263229.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/b1/08/72/b10872d2-f0a3-a3a3-0e6b-be9a046dab0c/14UMGIM51754.rgb.jpg/100x100bb.jpg"},{"a":"Elvis Presley","t":"Jailhouse Rock","y":1957,"g":"a","id":1106775198,"c":1106774797,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e0/4d/cb/e04dcb73-fe10-2d8f-b77e-796cf030d3df/mzaf_18168164550251817886.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e3/48/50/e3485075-fac2-15ba-b1d9-2af0e48cd228/886445813531.jpg/100x100bb.jpg"},{"a":"The Beatles","t":"She Loves You","y":1963,"g":"a","id":1440833539,"c":1440833098,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b0/00/12/b0001223-6811-a3e6-821b-fde710e23567/mzaf_8004256470886717691.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/f2/98/fb/f298fb48-1e0e-6ad4-4cff-fb824b77f02e/15UMGIM59587.rgb.jpg/100x100bb.jpg"},{"a":"The Beatles","t":"Hey Jude","y":1968,"g":"a","id":1468032748,"c":1468023095,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fa/a5/ad/faa5ad7b-abf9-5564-626a-0ee0673d76b6/mzaf_18344355317938969733.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/f3/ad/d2/f3add268-3a49-10d4-e7f7-154b9ffc9042/00602537669035.rgb.jpg/100x100bb.jpg"},{"a":"The Rolling Stones","t":"(I Can't Get No) Satisfaction","y":1965,"g":"a","id":1440743544,"c":1440743344,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ee/4d/28/ee4d28cd-a465-1334-2863-efda9ea9669b/mzaf_8440807812349084607.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/6b/8c/5b/6b8c5bc2-cbf3-5d48-ac10-565dd728802b/13ABKIM00023.rgb.jpg/100x100bb.jpg"},{"a":"Aretha Franklin","t":"Respect","y":1967,"g":"a","id":878000348,"c":878000342,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/db/e2/93/dbe2937a-f85b-ee1d-9a29-db95be5498f3/mzaf_13347005897562275360.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/47/0d/c0/470dc076-70e9-be30-07e5-ecee641a7604/603497902460.jpg/100x100bb.jpg"},{"a":"Queen","t":"Bohemian Rhapsody","y":1975,"g":"a","id":6781024437,"c":6781024026,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4b/83/09/4b8309c3-e3b2-10bd-ea80-ec017d832503/mzaf_9752264660400108875.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/8b/0a/ea/8b0aea60-6f4a-195b-5958-cdf459c2333b/602527644271.jpg/100x100bb.jpg"},{"a":"ABBA","t":"Dancing Queen","y":1976,"g":"a","id":1440649744,"c":1440649307,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fb/b4/08/fbb408ef-4326-8745-14d7-b590705e9c43/mzaf_1398557986606011125.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/97/ad/dd/97adddcc-aa28-18bb-9454-9640e419b01b/07UMGIM04208.rgb.jpg/100x100bb.jpg"},{"a":"Bee Gees","t":"Stayin' Alive","y":1977,"g":"a","id":1445668462,"c":1445668458,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/72/f8/ca/72f8ca41-e760-6fb4-009d-a8b2b6b287bb/mzaf_18123089491337557034.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/74/c1/73/74c17380-b75d-4d74-31d8-99f8e8b20c36/17UM1IM27905.rgb.jpg/100x100bb.jpg"},{"a":"Gloria Gaynor","t":"I Will Survive","y":1978,"g":"a","id":1475006475,"c":1475006468,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/55/c0/68/55c068b9-5ede-7d3e-72a7-28a46cb84a18/mzaf_5983156821773736245.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/0c/72/a1/0c72a174-9208-6c86-e479-79865376e904/19UMGIM66006.rgb.jpg/100x100bb.jpg"},{"a":"Earth, Wind & Fire","t":"September","y":1978,"g":"a","id":1456446747,"c":1456445670,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/78/d4/95/78d49529-bd72-c490-5392-3a7f3d24755b/mzaf_6924139238970009441.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c6/3b/0d/c63b0ddb-ba2d-49fc-f255-9c925dd4e6e1/886447605004.jpg/100x100bb.jpg"},{"a":"Eagles","t":"Hotel California","y":1976,"g":"a","id":635770202,"c":635770200,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/88/c5/10/88c510d0-aedc-5cfa-7927-c4cb189dd66a/mzaf_259643292410212874.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/88/16/2c/88162c3d-46db-8321-61f3-3a47404cfe76/075596050920.jpg/100x100bb.jpg"},{"a":"John Lennon","t":"Imagine","y":1971,"g":"a","id":1440853776,"c":1440853752,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7d/4e/8c/7d4e8ced-a37b-fab9-c66a-f3b4d6f043cb/mzaf_1566428042492234227.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/21/e3/b0/21e3b048-c917-92c4-bd7d-ace44797b388/13UABIM52808.rgb.jpg/100x100bb.jpg"},{"a":"Michael Jackson","t":"Billie Jean","y":1982,"g":"a","id":269573364,"c":269572838,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dc/bc/8a/dcbc8a3e-4ce1-c00d-cc02-eda2212053c7/mzaf_8347559338388601510.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/32/4f/fd/324ffda2-9e51-8f6a-0c2d-c6fd2b41ac55/074643811224.jpg/100x100bb.jpg"},{"a":"Madonna","t":"Like a Prayer","y":1989,"g":"a","id":83445997,"c":83448003,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0b/23/82/0b238289-52e2-2107-5531-181836267ed2/mzaf_6726729811402686020.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/20/3c/f5/203cf53d-689e-528f-29d7-ba33758254aa/mzi.rotbotfl.jpg/100x100bb.jpg"},{"a":"Whitney Houston","t":"I Wanna Dance with Somebody (Who Loves Me)","y":1987,"g":"a","id":840431935,"c":840431884,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/67/fd/7b67fd07-6a7a-0362-135c-878ac5799f2c/mzaf_11309521725869189721.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/86/b5/25/86b525b1-bff1-4bf6-6112-531251b3d672/dj.hthdmusj.jpg/100x100bb.jpg"},{"a":"a-ha","t":"Take On Me","y":1985,"g":"a","id":380907765,"c":380907762,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f2/03/4f/f2034f41-707f-7111-bc63-e5d3cf7f2240/mzaf_17215043934336702540.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/c6/e1/c8/mzi.ixgzfcmc.jpg/100x100bb.jpg"},{"a":"Bon Jovi","t":"Livin' on a Prayer","y":1986,"g":"a","id":1422955211,"c":1422954626,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/75/15/30/75153020-b7c4-7958-8907-4aa1b965dc24/mzaf_2377504467597068152.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/40/16/3e/40163e24-6985-b785-d4ea-cbae07d74812/06UMGIM05422.rgb.jpg/100x100bb.jpg"},{"a":"Toto","t":"Africa","y":1982,"g":"a","id":1297035514,"c":1297035207,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/64/3c/14/643c145a-81ab-1641-7d0d-e03b95d4dbda/mzaf_4583602402355337094.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/ce/c4/c5/cec4c56d-8805-7416-301c-cc225d952bfe/886446724089.jpg/100x100bb.jpg"},{"a":"Rick Astley","t":"Never Gonna Give You Up","y":1987,"g":"a","id":1624945512,"c":1624945511,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f4/df/d0/f4dfd0bf-357f-558c-07b3-7b59400fff62/mzaf_11202855818963280395.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/de/eb/63/deeb63c1-7bc0-9153-cfa3-fd9e4929aacf/4050538826562.jpg/100x100bb.jpg"},{"a":"Bryan Adams","t":"Summer of '69","y":1984,"g":"a","id":1440823965,"c":1440823482,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a7/3e/b2/a73eb26b-db02-90f3-0ac6-d0a3170fa876/mzaf_14223839568238436580.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/e4/9b/c2/e49bc283-607b-9f0b-d7d4-adaba6cd3ff3/14UMGIM34434.rgb.jpg/100x100bb.jpg"},{"a":"Nirvana","t":"Smells Like Teen Spirit","y":1991,"g":"a","id":1440783625,"c":1440783617,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/65/49/4e/65494e02-b6d3-26d8-6b0c-9bd98dcf4d5d/mzaf_7665413316386155700.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/95/fd/b9/95fdb9b2-6d2b-92a6-97f2-51c1a6d77f1a/00602527874609.rgb.jpg/100x100bb.jpg"},{"a":"Spice Girls","t":"Wannabe","y":1996,"g":"a","id":1573849255,"c":1573849246,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/db/cb/c6/dbcbc688-8277-b365-8deb-1da3c30da079/mzaf_7842872759474974048.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/e1/92/8f/e1928fcb-0204-ca19-597a-6edaf8e6ebc8/21UMGIM16233.rgb.jpg/100x100bb.jpg"},{"a":"Backstreet Boys","t":"I Want It That Way","y":1999,"g":"a","id":283567164,"c":283567119,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/12/cd/f8/12cdf81c-f174-cd45-9a56-9b2388df9e63/mzaf_2642298639219088626.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/5f/6b/e9/5f6be919-1b9e-30ef-45b7-cc27fc428fd5/012414167224.jpg/100x100bb.jpg"},{"a":"Britney Spears","t":"...Baby One More Time","y":1998,"g":"a","id":268284600,"c":268284599,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/49/2d/12/492d127a-ae83-a0cd-97b6-10d34d4a56f5/mzaf_694336938043858459.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a3/78/83/a3788355-9932-b0b0-8314-f0717a13b8a6/888880333476.jpg/100x100bb.jpg"},{"a":"Oasis","t":"Wonderwall","y":1995,"g":"a","id":1517447333,"c":1517447039,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ab/16/93/ab16933c-6203-3db9-9da9-513ff1c8496d/mzaf_16993612140334549994.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/04/92/e0/0492e08b-cbcc-9969-9ad6-8f5a0888068c/5051961007107.jpg/100x100bb.jpg"},{"a":"The Cranberries","t":"Zombie","y":1994,"g":"a","id":1445362412,"c":1445362224,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ea/dd/8c/eadd8c23-f3a9-0189-5953-ee6d867c50ea/mzaf_16038383751962355011.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/d1/73/d8/d173d875-f8d6-1eb2-354a-07f9725fb872/07UMGIM11624.rgb.jpg/100x100bb.jpg"},{"a":"Outkast","t":"Hey Ya!","y":2003,"g":"a","id":1774799818,"c":1774798661,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/90/59/7b9059ba-a8f2-2540-5bbb-d63a178bd8ce/mzaf_1797078659976130902.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/71/ae/6a/71ae6a46-99a6-e9d8-d7f3-41c0f2df45c4/196872579123.jpg/100x100bb.jpg"},{"a":"Beyoncé","t":"Crazy in Love","y":2003,"g":"a","id":201274644,"c":201274359,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7a/7f/b3/7a7fb397-c707-f7a6-93be-1db3cd1c7fcb/mzaf_10719026518601275807.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/03/c5/d4/mzi.ldvrmhxt.jpg/100x100bb.jpg"},{"a":"The White Stripes","t":"Seven Nation Army","y":2003,"g":"a","id":1533513537,"c":1533513536,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fe/2d/58/fe2d587f-6344-3fb3-43f7-d318a6253dcc/mzaf_16825320951570507954.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/07/25/09/0725098a-09f4-f240-e551-94384a590371/886448799009.jpg/100x100bb.jpg"},{"a":"Rihanna","t":"Umbrella","y":2007,"g":"a","id":1441154437,"c":1441154435,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/45/22/7b452241-882c-409b-3a9b-23306b14286a/mzaf_8588243939716013218.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/2b/c0/81/2bc081c8-25f0-ba43-d451-587a54613778/16UMGIM59202.rgb.jpg/100x100bb.jpg"},{"a":"Lady Gaga","t":"Poker Face","y":2008,"g":"a","id":1440857525,"c":1440857515,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/02/f8/76/02f87662-c451-190f-fca9-9e73cadc4ed0/mzaf_18239467595813418279.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/13/f6/38/13f63836-d461-55e7-980e-56a4c0f0b527/13UAEIM17663.rgb.jpg/100x100bb.jpg"},{"a":"Adele","t":"Someone Like You","y":2011,"g":"a","id":403037927,"c":403037872,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cc/7c/82/cc7c82b6-0f0c-a362-952f-6389dbc603ba/mzaf_15156534524546439842.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f8/df/0a/f8df0ac9-ae76-9dae-86d3-4e913fc54fb1/634904152062.png/100x100bb.jpg"},{"a":"Pharrell Williams","t":"Happy","y":2013,"g":"a","id":863835363,"c":863835302,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ed/a0/19/eda019cf-2794-66d1-208d-2e2e74c26c3d/mzaf_16469762943852039623.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/76/ff/5e/76ff5ee0-7ab4-2ac2-2598-486a9ccc06e1/886444516877.jpg/100x100bb.jpg"},{"a":"Mark Ronson","t":"Uptown Funk","y":2014,"g":"a","id":943946671,"c":943946661,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/91/99/1f/91991fe5-aa77-87e4-edbc-6d68c95e5f18/mzaf_10685317694850942114.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/7e/30/c5/7e30c572-aa47-5f7b-c6fd-42d50cd2c56d/886444959797.jpg/100x100bb.jpg"},{"a":"Carly Rae Jepsen","t":"Call Me Maybe","y":2011,"g":"a","id":465744628,"c":465744617,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6a/c3/96/6ac396e0-1278-00b5-7ee1-d4c4c799e9e5/mzaf_515615882811247832.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/26/2d/82/mzi.vlgypmkd.jpg/100x100bb.jpg"},{"a":"Ed Sheeran","t":"Shape of You","y":2017,"g":"a","id":1193701392,"c":1193701079,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/44/c7/4f/44c74f0d-72dc-6143-d4d0-ba14d661ca0d/mzaf_9566898362556366703.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/15/e6/e8/15e6e8a4-4190-6a8b-86c3-ab4a51b88288/190295851286.jpg/100x100bb.jpg"},{"a":"Luis Fonsi","t":"Despacito","y":2017,"g":"a","id":1447401620,"c":1447401519,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0d/cb/ec/0dcbec41-5e9e-bd09-7cdd-fdff44acdf78/mzaf_17345185466754008149.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e2/ef/f0/e2eff0bc-c51d-7de5-9280-6891ddcee71b/18UMGIM85289.rgb.jpg/100x100bb.jpg"},{"a":"The Weeknd","t":"Blinding Lights","y":2019,"g":"a","id":1499378607,"c":1499378108,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/19/d6/60/19d660ff-e3a9-8377-15a3-ce4b28e89cac/mzaf_18422426156481158187.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/6f/bc/e6/6fbce6c4-c38c-72d8-4fd0-66cfff32f679/20UMGIM12176.rgb.jpg/100x100bb.jpg"},{"a":"Miley Cyrus","t":"Flowers","y":2023,"g":"a","id":1674691586,"c":1674691585,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/68/9e/f7/689ef7fe-14fe-a846-c87f-7d3b2d6344b1/mzaf_4167137058064023087.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/8c/67/ff/8c67ff91-31c3-3fef-1884-ce3ec89f3af4/196589946874.jpg/100x100bb.jpg"},{"a":"Sabrina Carpenter","t":"Espresso","y":2024,"g":"a","id":1744253558,"c":1744253545,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/48/14/5f/48145fa9-a5b6-32a0-45e8-05af48e52b9c/mzaf_6315924685303002328.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3a/09/fa/3a09fabd-7a71-d0d7-3e6a-7f3c4c89014e/24UMGIM32304.rgb.jpg/100x100bb.jpg"},{"a":"Cœur de pirate","t":"Comme des enfants","y":2008,"g":"q","id":626982646,"c":626982645,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/58/50/b8/5850b8c4-f3d1-83b6-88d8-ddbf974efed3/mzaf_12445175682449393151.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/v4/cb/64/29/cb6429d2-59e0-1890-96d8-c4d9c5fa238f/cover.jpg/100x100bb.jpg"},{"a":"Vincent Vallières","t":"On va s'aimer encore","y":2009,"g":"q","id":1458399429,"c":1458399384,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/82/0a/bb/820abbc1-7195-b0fa-cb5f-d5496150e6ce/mzaf_15738090688467044186.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/1d/22/1c/1d221c29-d3d9-8150-635f-708be9b26d6b/19UMGIM30879.rgb.jpg/100x100bb.jpg"},{"a":"Loud","t":"Toutes les femmes savent danser","y":2017,"g":"q","id":1559783313,"c":1559783167,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5f/4b/06/5f4b0684-6b53-9e0a-e5ae-2a1f8f3cb012/mzaf_5894934644771564555.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/9f/7b/09/9f7b0934-099b-7e8a-4705-2e114eb8ed78/cover.jpg/100x100bb.jpg"},{"a":"Hubert Lenoir","t":"Fille de personne II","y":2018,"g":"q","id":1525440916,"c":1525440910,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/49/fe/2f/49fe2f1d-aceb-f70f-f0d4-f9e27ddecce9/mzaf_1457812585813109977.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/f8/01/8a/f8018a58-32b5-106e-b3f7-94a85c312c9b/195081695488.jpg/100x100bb.jpg"}];
+const KEY='palmares-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}},del(){try{localStorage.removeItem(KEY)}catch(e){}}};
+
+let S=null; // {players:[{name,cards:[i]}], deck:[i], cur, song, sel, filter, phase}
+let names=['',''];
+let filter='all';
+
+function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id)}
+function sheet(id,on){$(id).classList.toggle('on',on)}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
+function save(){if(S)store.set(S)}
+const pool=f=>SONGS.map((s,i)=>i).filter(i=>f==='all'||(f==='franco'?SONGS[i].g!=='a':SONGS[i].g==='a'));
+
+/* ---------- Setup ---------- */
+function renderPlayers(){
+  $('plist').innerHTML=names.map((n,i)=>`<div class="pl"><input id="p${i}" value="${esc(n)}" placeholder="Joueur ${i+1}" maxlength="20" autocomplete="off" enterkeyhint="next" aria-label="Nom du joueur ${i+1}"><button type="button" data-rm="${i}" aria-label="Retirer le joueur ${i+1}" ${names.length<=1?'disabled':''}>×</button></div>`).join('');
+  $('addp').hidden=names.length>=10;
+}
+$('plist').addEventListener('input',e=>{const i=+e.target.id.slice(1);if(!isNaN(i))names[i]=e.target.value});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;names.splice(+b.dataset.rm,1);renderPlayers()});
+$('addp').onclick=()=>{names.push('');renderPlayers();$('p'+(names.length-1)).focus()};
+$('filt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;for(const c of $('filt').children)c.setAttribute('aria-pressed',c===b);poolInfo()};
+function poolInfo(){$('poolinfo').textContent=pool(filter).length+' chansons dans le paquet.'}
+
+$('start').onclick=()=>{
+  unlock();
+  const ps=names.map((n,i)=>n.trim()||'Joueur '+(i+1));
+  const deck=shuffle(pool(filter));
+  if(deck.length<ps.length+1){toast('Pas assez de chansons pour ce choix.');return}
+  S={players:ps.map(name=>({name,cards:[deck.pop()]})),deck,cur:0,song:null,sel:null,filter,phase:'pass'};
+  save();toPass();
+};
+$('resume').onclick=()=>{unlock();S=store.get();if(!S){$('resume').hidden=true;return}S.phase==='turn'||S.phase==='reveal'?toTurn(true):toPass()};
+$('tsnd').onclick=async()=>{
+  const st=$('tst');unlock();st.textContent='Test en cours…';
+  const i=Math.floor(Math.random()*SONGS.length),r=await load(i);
+  if(r.err==='gone'){st.textContent='Extrait introuvable, réessaie.';return}
+  au.src=r.url||SONGS[i].p;au.dataset.k='test';
+  try{await au.play();st.textContent='Le son fonctionne.';setTimeout(()=>{if(au.dataset.k==='test')au.pause();drop(i)},4000)}
+  catch(e){st.textContent=e&&e.name==='NotAllowedError'?'Touche encore une fois le bouton.':"Le son ne passe pas ici. Ouvre le jeu directement dans Chrome, pas dans un aperçu de fichier. ("+(r.err||'')+' '+(e&&e.name)+')'}
+};
+
+/* ---------- Pass ---------- */
+function toPass(){
+  stop();S.phase='pass';S.sel=null;
+  if(S.song==null&&S.deck.length)S.song=S.deck.pop();
+  save();
+  const p=S.players[S.cur];
+  $('pname').textContent=p.name;
+  $('pmini').innerHTML=S.players.map(q=>`<span>${esc(q.name)} <b>${q.cards.length}</b></span>`).join('');
+  show('pass');
+  if(S.song!=null)attach(S.song);
+}
+$('go').onclick=()=>{
+  if(S.song==null){endGame();return}
+  S.phase='turn';S.sel=null;save();toTurn(false);playNow();
+};
+$('pscores').onclick=()=>openScores();
+
+/* ---------- Turn ---------- */
+function sorted(p){return p.cards.slice().sort((a,b)=>SONGS[a].y-SONGS[b].y)}
+function toTurn(resumed){
+  const p=S.players[S.cur];
+  $('tname').textContent=p.name;
+  $('tcnt').textContent=p.cards.length+(p.cards.length>1?' cartes':' carte');
+  $('err').hidden=true;
+  renderTL();show('turn');
+  if(resumed){$('stat').textContent='Touche ▶ pour écouter';attach(S.song)}
+  if(S.phase==='reveal')reveal(true);
+}
+function cardHTML(i){const s=SONGS[i];return `<div class="card"><div class="yr">${s.y}</div><div class="tx"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div></div>`}
+function renderTL(){
+  const tl=sorted(S.players[S.cur]);
+  let h='';
+  for(let k=0;k<=tl.length;k++){
+    const lab=tl.length===0?'Ici':k===0?'Avant '+SONGS[tl[0]].y:k===tl.length?'Après '+SONGS[tl[k-1]].y:'Entre '+SONGS[tl[k-1]].y+' et '+SONGS[tl[k]].y;
+    h+=S.sel===k?`<button type="button" class="slot sel" data-k="${k}" aria-label="${lab}, choisi"><span>?</span></button>`:`<button type="button" class="slot" data-k="${k}" aria-label="${lab}"><span>Ici</span></button>`;
+    if(k<tl.length)h+=cardHTML(tl[k]);
+  }
+  $('tl').innerHTML=h;
+  const v=$('valid');v.disabled=S.sel==null;v.textContent=S.sel==null?'Choisis un endroit':'Valider';
+}
+$('tl').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b||S.phase!=='turn')return;S.sel=+b.dataset.k;save();renderTL()});
+
+/* ---------- Audio ----------
+   Apple serves previews labelled audio/x-m4p, which iPhone browsers may refuse.
+   So each preview is downloaded first and replayed as audio/mp4 from memory. */
+const au=new Audio();au.preload='auto';
+const cache=new Map();
+let unlocked=false,gone=0;
+const silent=(()=>{const n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))})();
+function unlock(){if(unlocked)return;unlocked=true;au.src=silent;au.dataset.k='silent';const p=au.play();if(p&&p.catch)p.catch(()=>{})}
+async function fetchJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+async function refresh(s){try{const r=await fetchJSON('https://itunes.apple.com/lookup?country=CA&id='+s.id);const h=r.results&&r.results.find(x=>x.previewUrl);if(h&&h.previewUrl!==s.p){s.p=h.previewUrl;return true}}catch(e){}return false}
+async function fetchAudio(i){
+  const s=SONGS[i];
+  for(let a=0;a<2;a++){
+    let r;
+    try{r=await fetch(s.p)}catch(e){return {err:'net'}}
+    if(r.ok){try{const b=await r.blob();if(b.size>2000)return {url:URL.createObjectURL(new Blob([b],{type:'audio/mp4'}))}}catch(e){return {err:'net'}}}
+    if(a===0&&await refresh(s))continue;
+    return {err:'gone'};
+  }
+  return {err:'gone'};
+}
+function load(i){if(!cache.has(i))cache.set(i,fetchAudio(i));return cache.get(i)}
+function drop(i){const c=cache.get(i);cache.delete(i);if(c)c.then(r=>{if(r&&r.url)URL.revokeObjectURL(r.url)})}
+const ready=i=>i!=null&&(au.dataset.k===String(i)||au.dataset.k==='d'+i);
+async function attach(i){
+  const r=await load(i);
+  if(!S||S.song!==i)return false;
+  if(ready(i))return true;
+  if(r.url){au.src=r.url;au.dataset.k=String(i);$('prog').style.width='0';return true}
+  if(r.err==='net'){au.src=SONGS[i].p;au.dataset.k='d'+i;$('prog').style.width='0';return true}
+  drop(i);gone++;
+  if(gone>=3){if(S.phase==='turn')blocked('(extraits introuvables)');return false}
+  if(S.phase!=='turn'){S.song=S.deck.length?S.deck.pop():null;save();if(S.song!=null)attach(S.song);return false}
+  nextSong('Extrait introuvable, on prend une autre chanson.');
+  return false;
+}
+function doPlay(){const p=au.play();if(p&&p.catch)p.catch(e=>{if(!e)return;if(e.name==='NotAllowedError'){$('stat').textContent='Touche ▶ pour écouter';setPlaying(false)}else if(e.name==='NotSupportedError'&&S&&S.phase==='turn'&&au.dataset.k==='d'+S.song)blocked('(code '+(au.error?au.error.code:4)+')')})}
+function playNow(){
+  const i=S.song;
+  if(ready(i)){unlocked=true;doPlay();return}
+  unlock();$('stat').textContent='Chargement…';
+  attach(i).then(ok=>{if(ok&&S&&S.song===i&&S.phase!=='pass')doPlay()});
+}
+function nextSong(msg,keep){
+  const old=S.song;stop();drop(old);if(keep)S.deck.unshift(old);
+  if(!S.deck.length){endGame();return}
+  S.song=S.deck.pop();S.sel=null;save();renderTL();toast(msg);
+  attach(S.song).then(ok=>{if(ok)doPlay()});
+}
+function blocked(why){setPlaying(false);$('stat').textContent='Le son ne passe pas';$('errwhy').textContent=why;$('err').hidden=false}
+function setPlaying(on){$('tt').classList.toggle('spin',on);$('pico').innerHTML=on?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4.5v15l13-7.5z"/>';$('play').setAttribute('aria-label',on?'Pause':"Écouter l'extrait")}
+function stop(){au.pause();setPlaying(false)}
+const real=()=>S&&ready(S.song);
+$('play').onclick=()=>{
+  $('err').hidden=true;
+  if(real()&&!au.paused){stop();$('stat').textContent='En pause';return}
+  if(real()&&au.duration&&au.currentTime>=au.duration-0.2)au.currentTime=0;
+  playNow();
+};
+$('retry').onclick=()=>{$('err').hidden=true;gone=0;drop(S.song);au.removeAttribute('src');au.dataset.k='';playNow()};
+au.addEventListener('playing',()=>{if(!real())return;gone=0;setPlaying(true);$('stat').textContent='Ça joue…'});
+au.addEventListener('pause',()=>{if(real())setPlaying(false)});
+au.addEventListener('ended',()=>{if(!real())return;setPlaying(false);$('stat').textContent='Fini. Touche ▶ pour réécouter'});
+au.addEventListener('timeupdate',()=>{if(real()&&au.duration)$('prog').style.width=(au.currentTime/au.duration*100)+'%'});
+au.addEventListener('error',()=>{
+  const k=au.dataset.k,i=S&&S.song;
+  if(i==null||k==='silent'||k==='test'||!au.error)return;
+  if(k===String(i)){au.src=SONGS[i].p;au.dataset.k='d'+i;if(S.phase==='turn')doPlay();return}
+  if(k==='d'+i&&S.phase==='turn')blocked('(code '+au.error.code+')');
+});
+
+/* validate */
+$('valid').onclick=()=>{if(S.sel==null)return;S.phase='reveal';
+  const p=S.players[S.cur],tl=sorted(p),y=SONGS[S.song].y,k=S.sel;
+  const ok=(k===0||SONGS[tl[k-1]].y<=y)&&(k===tl.length||y<=SONGS[tl[k]].y);
+  S.ok=ok;if(ok)p.cards.push(S.song);save();reveal(false)};
+function reveal(resumed){
+  const s=SONGS[S.song],ok=S.ok,p=S.players[S.cur];
+  $('rtitle').className='res '+(ok?'ok':'ko');
+  $('rtitle').textContent=ok?'Bien placé !':'Raté !';
+  const art=s.art?s.art.replace('100x100bb','300x300bb'):'';
+  const am=s.c&&s.id?`https://music.apple.com/ca/album/${s.c}?i=${s.id}`:'';
+  $('rcard').innerHTML=(art?`<img src="${esc(art)}" alt="" loading="lazy">`:'')+`<div><div class="yr">${s.y}</div><b>${esc(s.t)}</b><small>${esc(s.a)}</small>${am?`<a href="${esc(am)}" target="_blank" rel="noopener">Écouter sur Apple Music</a>`:''}</div>`;
+  let why;
+  if(ok)why=p.name+' a maintenant '+p.cards.length+' cartes.';
+  else{const tl=sorted(p),y=s.y;let k=0;while(k<tl.length&&SONGS[tl[k]].y<=y)k++;
+    why=k===0?'Elle allait avant '+SONGS[tl[0]].y+'.':k===tl.length?'Elle allait après '+SONGS[tl[k-1]].y+'.':'Elle allait entre '+SONGS[tl[k-1]].y+' et '+SONGS[tl[k]].y+'.';why+=' La carte est perdue.'}
+  $('rwhy').textContent=why;
+  sheet('reveal',true);$('next').focus();
+  if(S.deck.length)load(S.deck[S.deck.length-1]);
+}
+$('next').onclick=()=>{sheet('reveal',false);stop();drop(S.song);S.song=null;S.cur=(S.cur+1)%S.players.length;S.ok=null;save();toPass()};
+
+/* scores */
+function scoreRows(hl){return S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.cards.length-a.cards.length).map((p,r)=>`<li class="${hl&&p.i===S.cur?'cur':''}"><span class="yr">${r+1}</span><span>${esc(p.name)}</span><span class="n">${p.cards.length}</span></li>`).join('')}
+function openScores(){
+  $('sclist').innerHTML=scoreRows(true);
+  $('decknote').textContent=S.deck.length+' chansons restantes dans le paquet.';
+  $('skip').hidden=S.phase!=='turn';
+  sheet('scores',true);$('sclose').focus();
+}
+$('menu').onclick=openScores;
+$('sclose').onclick=()=>sheet('scores',false);
+$('skip').onclick=()=>{sheet('scores',false);$('err').hidden=true;gone=0;nextSong('Nouvelle chanson.',true)};
+$('finish').onclick=()=>{sheet('scores',false);endGame()};
+function endGame(){
+  stop();sheet('reveal',false);
+  const best=Math.max(...S.players.map(p=>p.cards.length));
+  const w=S.players.filter(p=>p.cards.length===best).map(p=>p.name);
+  $('endmsg').textContent=(w.length>1?'Égalité entre '+w.slice(0,-1).join(', ')+' et '+w[w.length-1]:w[0]+' gagne')+' avec '+best+' cartes.';
+  $('endsc').innerHTML=scoreRows(false);
+  names=S.players.map(p=>p.name);
+  store.del();S=null;show('end');
+}
+$('again').onclick=()=>{renderPlayers();$('resume').hidden=true;show('setup')};
+for(const id of ['reveal','scores'])$(id).addEventListener('click',e=>{if(e.target.id==='scores')sheet('scores',false)});
+
+/* boot */
+const saved=store.get();
+if(saved&&saved.players&&saved.players.length){$('resume').hidden=false;names=saved.players.map(p=>p.name)}
+renderPlayers();poolInfo();
+}
+</script>
+</body>
+</html>
