@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d2419">
+<title>Palmarès de Noël</title>
+<meta name="description" content="Jeu musical de Noël sur un seul téléphone : écoute un extrait, place la chanson au bon endroit dans ta ligne du temps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d2419;--bg2:#143826;--bg3:#1e4a34;--ink:#fbf6ec;--mute:#b4cbbd;--card:#fffaf1;--cink:#1c1a17;--acc:#e5484d;--acc2:#f3c969;--ok:#3fd47f;--bad:#ff5252}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+h1,h2,.yr{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.scr.on{display:flex}
+.wrap{width:100%;max-width:560px;margin:0 auto;padding:0 18px}
+.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 22px;border-radius:16px;background:var(--acc);color:#1b0d08;font-weight:800;font-size:18px;width:100%;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{background:var(--bg3);color:var(--mute);cursor:default}
+.btn.ghost{background:var(--bg2);color:var(--ink)}
+.lnk{color:var(--mute);text-decoration:underline;font-size:15px;min-height:44px;padding:0 8px}
+.muted{color:var(--mute)}
+
+/* Setup */
+#setup{overflow-y:auto;display:none}
+#setup.on{display:block}
+.hero{background:var(--bg2);padding:28px 0 22px;text-align:center}
+.hero svg{width:min(62vw,250px);height:auto;display:block;margin:0 auto 12px}
+.hero h1{font-size:clamp(40px,12vw,56px);color:var(--acc2)}
+.hero p{margin:8px auto 0;max-width:34ch;color:var(--mute)}
+.sec{padding:22px 0 4px}
+.sec h2{font-family:Outfit,sans-serif;font-weight:800;font-size:19px;margin:0 0 10px}
+.pl{display:flex;gap:8px;margin-bottom:8px}
+.pl input{flex:1;height:50px;border-radius:12px;border:2px solid var(--bg3);background:var(--bg2);color:var(--ink);font:600 17px Outfit,sans-serif;padding:0 14px}
+.pl input:focus{border-color:var(--acc2);outline:0}
+.pl button{width:50px;height:50px;border-radius:12px;background:var(--bg2);color:var(--mute);font-size:24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--bg3);background:var(--bg2);font-weight:600}
+.chip[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:#221a00}
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:14px;padding:12px 14px}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#1b0d08;font:16px/30px Bungee,sans-serif;text-align:center}
+.foot{padding:22px 0 30px;display:grid;gap:10px}
+.note{font-size:13px;color:var(--mute);text-align:center;margin:6px 0 0}
+
+/* Pass */
+#pass{align-items:center;justify-content:center;text-align:center;background:var(--bg2)}
+#pass .yr{font-size:clamp(44px,14vw,72px);color:var(--acc2);word-break:break-word;margin:8px 0 6px}
+#pass .wrap{display:grid;gap:14px}
+.mini{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;color:var(--mute);font-size:15px}
+.mini b{color:var(--ink)}
+
+/* Turn */
+.top{display:flex;align-items:center;gap:10px;padding-block:10px;min-height:60px}
+.top .who{flex:1;font-weight:800;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .cnt{background:var(--bg3);border-radius:999px;padding:4px 12px;font-weight:600;white-space:nowrap}
+.top button{width:44px;height:44px;border-radius:12px;background:var(--bg2);display:grid;place-items:center}
+.deck{background:var(--bg2);padding:12px 0 14px}
+.deck .wrap{display:flex;align-items:center;gap:16px}
+.tt{flex:none;width:clamp(130px,40vw,190px);height:auto}
+.rec{transform-origin:100px 100px}
+.spin .rec{animation:sp 1.8s linear infinite}
+.arm{transform-origin:176px 26px;transition:transform .5s}
+.spin .arm{transform:rotate(24deg)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ctl{flex:1;display:grid;gap:10px}
+.play{width:76px;height:76px;border-radius:50%;background:var(--acc);display:grid;place-items:center;box-shadow:0 6px 0 #9b262b}
+.play:active{transform:translateY(3px);box-shadow:0 3px 0 #9b262b}
+.play svg{width:34px;height:34px;fill:#1b0d08}
+.bar{height:8px;border-radius:9px;background:var(--bg);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc2)}
+.st{font-size:15px;color:var(--mute);min-height:22px}
+.q{padding-block:14px 6px;font-weight:800;font-size:18px}
+.tl{flex:1;overflow-y:auto;padding-bottom:16px;overscroll-behavior:contain}
+.slot{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;color:var(--mute);font-weight:600;font-size:15px}
+.slot::before,.slot::after{content:"";flex:1;border-top:2px dashed var(--bg3)}
+.slot span{padding:4px 12px;border-radius:999px;border:2px dashed var(--bg3)}
+.slot.sel{min-height:76px}
+.slot.sel::before,.slot.sel::after{display:none}
+.slot.sel span{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;border:2px dashed var(--acc2);border-radius:14px;background:rgba(243,201,105,.1);color:var(--acc2);font:22px Bungee,sans-serif}
+.card{display:flex;align-items:center;gap:14px;background:var(--card);color:var(--cink);border-radius:14px;padding:10px 14px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.card .yr{font-size:28px;color:#c2412a;flex:none}
+.card .tx{line-height:1.25}
+.card b{display:block;font-size:16px}
+.card small{font-size:14px;color:#5b554c}
+.err{background:#40201f;padding:12px 0}
+.err p{margin:0 0 10px;font-size:15px}
+.err small{color:var(--mute)}
+.act{padding:12px 0 14px;background:var(--bg);border-top:1px solid var(--bg3)}
+
+/* Sheets */
+.sheet{position:fixed;inset:0;display:none;align-items:flex-end;background:rgba(4,14,16,.7);z-index:5}
+.sheet.on{display:flex}
+.sheet .in{width:100%;max-width:560px;margin:0 auto;background:var(--bg2);border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0));max-height:92%;overflow-y:auto}
+.res{display:flex;align-items:center;gap:10px;font:26px Bungee,sans-serif;margin-bottom:6px}
+.res.ok{color:var(--ok)}.res.ko{color:var(--bad)}
+.big{display:flex;gap:14px;align-items:center;background:var(--card);color:var(--cink);border-radius:18px;padding:12px;margin:12px 0}
+.big img{width:96px;height:96px;border-radius:10px;flex:none;background:#ddd}
+.big .yr{font-size:40px;color:#c2412a}
+.big b{display:block;font-size:18px;line-height:1.2}
+.big small{display:block;color:#5b554c;font-size:15px}
+.big a{display:inline-block;margin-top:4px;font-size:13px;color:#5b554c}
+.why{color:var(--mute);margin:0 0 14px}
+.sc{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.sc li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--bg);border-radius:12px;padding:10px 14px;font-weight:600}
+.sc .yr{font-size:20px;color:var(--acc2)}
+.sc .n{font:20px Bungee,sans-serif}
+.sc .cur{outline:2px solid var(--acc2)}
+.row{display:grid;gap:10px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0));transform:translateX(-50%);background:var(--acc2);color:#221a00;font-weight:600;padding:10px 16px;border-radius:12px;z-index:9;display:none;max-width:90vw;text-align:center}
+.toast.on{display:block}
+
+/* End */
+#end{overflow-y:auto;display:none;background:var(--bg2)}
+#end.on{display:block}
+#end .wrap{padding-top:40px;padding-bottom:30px}
+#end h1{font-size:clamp(36px,11vw,52px);color:var(--acc2);margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){.spin .rec{animation:none}.arm{transition:none}.btn{transition:none}}
+.btn:not(.ghost),.play svg{color:#fff;fill:#fff}
+.steps li::before{color:#fff}
+.hero,#pass,#end{background-color:var(--bg2);background-image:radial-gradient(rgba(255,255,255,.16) 1.4px,transparent 2px),radial-gradient(rgba(255,255,255,.09) 1px,transparent 1.6px);background-size:34px 34px,21px 21px;background-position:0 0,9px 13px}
+</style>
+</head>
+<body>
+
+<section id="setup" class="scr on" aria-label="Préparer la partie">
+  <div class="hero">
+    <div class="wrap">
+      <svg viewBox="0 0 220 220" aria-hidden="true">
+        <circle cx="110" cy="110" r="104" fill="#111"/>
+        <circle cx="110" cy="110" r="92" fill="none" stroke="#262626" stroke-width="2"/>
+        <circle cx="110" cy="110" r="80" fill="none" stroke="#222" stroke-width="2"/>
+        <circle cx="110" cy="110" r="68" fill="none" stroke="#262626" stroke-width="2"/>
+        <circle cx="110" cy="110" r="56" fill="none" stroke="#222" stroke-width="2"/>
+        <path d="M40 70 A80 80 0 0 1 90 32" stroke="#3a3a3a" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <circle cx="110" cy="110" r="40" fill="#e5484d"/>
+        <circle cx="110" cy="110" r="40" fill="none" stroke="#f3c969" stroke-width="4"/>
+        <text x="110" y="104" text-anchor="middle" font-family="Bungee,Impact" font-size="13" fill="#1b0d08">19??</text>
+        <text x="110" y="126" text-anchor="middle" font-family="Bungee,Impact" font-size="13" fill="#1b0d08">20??</text>
+        <circle cx="110" cy="110" r="4" fill="#111"/>
+      </svg>
+      <h1>Palmarès de Noël</h1>
+      <p>Écoute l'extrait, devine l'année de cette version, place la chanson dans ta ligne du temps.</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="sec">
+      <h2>Joueurs ou équipes</h2>
+      <div id="plist"></div>
+      <button class="btn ghost" id="addp" type="button">+ Ajouter un joueur</button>
+    </div>
+    <div class="sec">
+      <h2>Musique</h2>
+      <div class="chips" id="filt" role="group" aria-label="Choix de musique">
+        <button class="chip" type="button" data-f="all" aria-pressed="true">Mélange</button>
+        <button class="chip" type="button" data-f="franco" aria-pressed="false">Franco seulement</button>
+        <button class="chip" type="button" data-f="anglo" aria-pressed="false">Anglo seulement</button>
+      </div>
+      <p class="note" id="poolinfo" style="text-align:left"></p>
+      <button class="btn ghost" id="tsnd" type="button" style="margin-top:12px">Tester le son</button>
+      <p class="note" id="tst" role="status" style="text-align:left"></p>
+    </div>
+    <div class="sec">
+      <h2>Comment on joue</h2>
+      <ol class="steps">
+        <li>Chacun commence avec une chanson déjà dévoilée dans sa ligne du temps.</li>
+        <li>À ton tour, écoute l'extrait et touche l'endroit où la chanson va : avant, entre ou après tes cartes.</li>
+        <li>Bonne place : tu gardes la carte. Mauvaise : elle est perdue. On joue tant qu'on veut, le plus de cartes gagne.</li>
+      </ol>
+    </div>
+    <div class="foot">
+      <button class="btn" id="start" type="button">Commencer</button>
+      <button class="btn ghost" id="resume" type="button" hidden>Reprendre la partie</button>
+      <p class="note">Extraits de 30 secondes fournis par Apple Music. L'année est celle où la version entendue est sortie.</p>
+      <a class="btn ghost" id="alt" href="../">Jouer la version succès</a>
+    </div>
+  </div>
+</section>
+
+<section id="pass" class="scr" aria-label="Changement de joueur">
+  <div class="wrap">
+    <p class="muted">Passe le téléphone à</p>
+    <div class="yr" id="pname"></div>
+    <div class="mini" id="pmini"></div>
+    <button class="btn" id="go" type="button">C'est parti</button>
+    <button class="lnk" id="pscores" type="button">Voir les scores</button>
+  </div>
+</section>
+
+<section id="turn" class="scr" aria-label="Tour de jeu">
+  <div class="wrap top">
+    <div class="who" id="tname"></div>
+    <div class="cnt" id="tcnt"></div>
+    <button type="button" id="menu" aria-label="Scores et options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="5" width="18" height="2.5" rx="1"/><rect x="3" y="11" width="18" height="2.5" rx="1"/><rect x="3" y="17" width="18" height="2.5" rx="1"/></svg></button>
+  </div>
+  <div class="deck">
+    <div class="wrap">
+      <svg class="tt" id="tt" viewBox="0 0 220 200" aria-hidden="true">
+        <rect x="4" y="6" width="212" height="190" rx="18" fill="#0b1f22"/>
+        <rect x="4" y="6" width="212" height="8" rx="4" fill="#2a5a5f"/>
+        <circle cx="100" cy="104" r="86" fill="#050505"/>
+        <g class="rec">
+          <circle cx="100" cy="100" r="84" fill="#141414"/>
+          <circle cx="100" cy="100" r="74" fill="none" stroke="#242424" stroke-width="2"/>
+          <circle cx="100" cy="100" r="64" fill="none" stroke="#202020" stroke-width="2"/>
+          <circle cx="100" cy="100" r="54" fill="none" stroke="#242424" stroke-width="2"/>
+          <path d="M38 66 A70 70 0 0 1 80 32" stroke="#3c3c3c" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="32" fill="#e5484d"/>
+          <path d="M100 68 A32 32 0 0 1 132 100 L100 100 Z" fill="#f3c969"/>
+          <circle cx="100" cy="100" r="4" fill="#0b1f22"/>
+        </g>
+        <g class="arm">
+          <circle cx="176" cy="26" r="12" fill="#2a5a5f"/>
+          <circle cx="176" cy="26" r="5" fill="#9fc4c0"/>
+          <path d="M176 26 L188 120 L170 156" stroke="#c9dbd8" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="160" y="150" width="18" height="12" rx="3" fill="#f3c969" transform="rotate(-30 169 156)"/>
+        </g>
+      </svg>
+      <div class="ctl">
+        <button class="play" id="play" type="button" aria-label="Écouter l'extrait"><svg id="pico" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+        <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+        <div class="st" id="stat">Touche pour écouter</div>
+      </div>
+    </div>
+  </div>
+  <div class="err" id="err" hidden><div class="wrap">
+    <p><b>Le son ne passe pas.</b> Si le jeu est ouvert dans l'app Claude ou dans un aperçu de fichier, ouvre plutôt ton lien directement dans Chrome. Sinon, vérifie ta connexion internet. <small id="errwhy"></small></p>
+    <button class="btn ghost" id="retry" type="button">Réessayer</button>
+  </div></div>
+  <div class="wrap q">Où va cette chanson ?</div>
+  <div class="tl"><div class="wrap" id="tl"></div></div>
+  <div class="act"><div class="wrap row">
+    <button class="btn" id="valid" type="button" disabled>Choisis un endroit</button>
+  </div></div>
+</section>
+
+<section id="end" class="scr" aria-label="Fin de partie">
+  <div class="wrap">
+    <h1>Fin de la partie</h1>
+    <p class="muted" id="endmsg"></p>
+    <ul class="sc" id="endsc"></ul>
+    <div class="row">
+      <button class="btn" id="again" type="button">Nouvelle partie</button>
+    </div>
+  </div>
+</section>
+
+<div class="sheet" id="reveal" role="dialog" aria-modal="true" aria-labelledby="rtitle">
+  <div class="in">
+    <div class="res" id="rtitle"></div>
+    <div class="big" id="rcard"></div>
+    <p class="why" id="rwhy"></p>
+    <button class="btn" id="next" type="button">Joueur suivant</button>
+  </div>
+</div>
+
+<div class="sheet" id="scores" role="dialog" aria-modal="true" aria-labelledby="stitle">
+  <div class="in">
+    <div class="res" id="stitle" style="color:var(--acc2)">Scores</div>
+    <ul class="sc" id="sclist"></ul>
+    <p class="note" id="decknote" style="margin-bottom:14px"></p>
+    <div class="row">
+      <button class="btn" id="sclose" type="button">Retour au jeu</button>
+      <button class="btn ghost" id="skip" type="button">Pas de son ? Changer de chanson</button>
+      <button class="btn ghost" id="finish" type="button">Terminer la partie</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const SONGS=[{"a":"Tino Rossi","t":"Petit papa Noël","y":1946,"g":"f","id":697049790,"c":697047285,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/40/50/47/40504798-d824-1828-ec40-97a1f95e460c/mzaf_5705950163816108436.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music6/v4/dd/ca/61/ddca6101-ac2c-829e-ca5a-f510de4d731e/0724349704350_1401x1401_300dpi.jpg/100x100bb.jpg"},{"a":"Robert Charlebois","t":"Marie-Noël","y":1967,"g":"q","id":284814730,"c":284814661,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/3c/59/ed/3c59ed4b-766a-d4e2-9b10-74650d9f465a/mzaf_9476088584844555126.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/36/94/ce/mzi.gwybfmpv.jpg/100x100bb.jpg"},{"a":"Ginette Reno","t":"Promenade en traîneau","y":1967,"g":"q","id":1019312893,"c":1019312795,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/60/58/5f/60585f02-95d3-9ba8-3a4c-3323dd45f323/mzaf_1502525469656860122.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music6/v4/b3/04/7f/b3047f5c-9711-c6f1-3f20-ef437eee2505/dj.rzlubrxq.jpg/100x100bb.jpg"},{"a":"Ginette Reno","t":"Les enfants oubliés","y":1967,"g":"q","id":1572616040,"c":1572616035,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fd/99/15/fd991501-4527-2e93-c7e9-501bd5ae62a8/mzaf_6944162640523061563.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/c1/5e/c8/c15ec892-28c1-25b5-eccc-3fab404361d8/060596280224_cover.jpg/100x100bb.jpg"},{"a":"Beau Dommage","t":"23 décembre","y":1974,"g":"q","id":714348592,"c":714348147,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/75/05/2c7505ec-1e74-a219-6a91-0837407a31ca/mzaf_10330294044862436185.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/5f/40/1a/5f401a61-91dc-f1b2-8c9e-9d7e827c125b/00724387523456.rgb.jpg/100x100bb.jpg"},{"a":"René Simard","t":"Joyeux Noël","y":1984,"g":"q","id":1615872488,"c":1615872213,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/a2/23/c7/a223c7fc-2570-699b-0c4b-3e67f250f2ba/mzaf_12611815756914920901.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/53/22/36/53223623-f35a-3e04-f1aa-4074eb86aea9/196626650559.jpg/100x100bb.jpg"},{"a":"René Simard","t":"Voilà que revient le père Noël","y":1984,"g":"q","id":1615872499,"c":1615872213,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/8d/b9/e1/8db9e115-d884-4f7d-3358-050ac2dc1285/mzaf_18190717771931768749.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/53/22/36/53223623-f35a-3e04-f1aa-4074eb86aea9/196626650559.jpg/100x100bb.jpg"},{"a":"Céline Dion","t":"Les Cloches du Hameau","y":1998,"g":"q","id":1537179404,"c":1537178490,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/33/d9/8f/33d98fa8-a5c8-d51d-ac4d-b58cb831eab2/mzaf_6716746688495394866.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/a1/19/40/a11940e9-2bf4-7d56-df1d-47fe7c736d7e/886448694656.jpg/100x100bb.jpg"},{"a":"Roch Voisine","t":"Au royaume du bonhomme hiver","y":1999,"g":"q","id":1656322466,"c":1656322245,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/85/0a/da/850ada97-666f-661f-deb5-99607e3d160c/mzaf_9206321625967824825.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/d5/e4/3b/d5e43b3b-3831-923d-ae6e-d3a0515d6e3e/22UM1IM35668.rgb.jpg/100x100bb.jpg"},{"a":"Mario Pelchat","t":"Chantons Noël","y":2004,"g":"q","id":1595916737,"c":1595914920,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/58/b1/fd/58b1fdef-a528-4b81-3adc-fd98112248d5/mzaf_12072434434727708336.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/65/39/34/65393448-a3fa-238c-dc95-9f4d6d6de56f/196292647716.jpg/100x100bb.jpg"},{"a":"Annie Villeneuve","t":"Noël chez moi","y":2010,"g":"q","id":1575305138,"c":1575304353,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c9/c9/6b/c9c96b4f-5eb3-0b0e-f779-0829f047cc2e/mzaf_14572952571105971431.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/51/71/6a/51716a20-85d6-4c83-6923-fef241688a15/cover.jpg/100x100bb.jpg"},{"a":"Paul Daraîche","t":"Noël au camp","y":2013,"g":"q","id":1598084149,"c":1598083304,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/14/54/a2/1454a211-108b-3238-ffba-6c47269d6c54/mzaf_15623547864741617600.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/5d/70/fa/5d70fa18-594b-f9f7-3c2f-90a9e66909ff/196292643374.jpg/100x100bb.jpg"},{"a":"Garou","t":"Joyeux Noël","y":2014,"g":"q","id":1596938314,"c":1596937495,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/07/42/cd/0742cd0c-20a9-2729-ab12-68d332c0663b/mzaf_6846542771527591962.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/db/47/7a/db477a29-25e1-7b01-faa9-696edc27b986/15UMGIM62168.rgb.jpg/100x100bb.jpg"},{"a":"Bleu Jeans Bleu","t":"Coco de Pâques pour Noël","y":2016,"g":"q","id":1084450945,"c":1084450771,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/2a/da/6a/2ada6a12-50bc-178e-77a8-27f08c2868b0/mzaf_9113663651250064399.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a5/e9/68/a5e9687a-bbcb-792a-8526-c650a792fbc9/cover.jpg/100x100bb.jpg"},{"a":"Les Trois Accords","t":"Noël est arrivé","y":2017,"g":"q","id":1538822829,"c":1538822597,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/35/97/ef/3597ef30-c047-8203-448c-cc6685dfbaa4/mzaf_10513463136296336169.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/33/21/cf/3321cf73-42b0-e550-eaf2-3f7a2b86a976/cover.jpg/100x100bb.jpg"},{"a":"Isabelle Boulay","t":"Le sentier de neige","y":2019,"g":"q","id":1551643364,"c":1551642383,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview124/v4/72/5c/02/725c0265-5d58-1547-b87d-fd1c7705d1bd/mzaf_11792667706943776197.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/db/58/a2/db58a2d1-55a2-b768-9ec6-33669f44f7af/194491441340.jpg/100x100bb.jpg"},{"a":"2Frères","t":"Noël c't'année","y":2020,"g":"q","id":1592377063,"c":1592376744,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/7a/1b/fa/7a1bfac5-413b-28ef-527a-2cd3def22e41/mzaf_8347596892238981149.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/9d/74/5c/9d745c07-38f8-ca42-0a7b-4b7e057139cd/196292643541.jpg/100x100bb.jpg"},{"a":"Marc Dupré","t":"Noël ensemble","y":2020,"g":"q","id":1573035812,"c":1573035809,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/b7/7b/b1/b77bb1f8-b77b-307b-895d-f38cfe069a4f/mzaf_7700985356670964012.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/89/e9/38/89e938aa-ff5f-8ecb-0e53-0a659454d8fb/621866603718.jpg/100x100bb.jpg"},{"a":"Klô Pelgag","t":"Marie-Noël","y":2025,"g":"q","id":1849024592,"c":1849024374,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f0/90/a4/f090a448-2fc8-7625-4b69-f587b2671751/mzaf_18130241293298821528.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/12/b8/00/12b800a5-64bf-c374-d649-e795ebcfc7f2/975.jpg/100x100bb.jpg"},{"a":"Bing Crosby","t":"White Christmas","y":1942,"g":"a","id":1725396179,"c":1725396083,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/cc/7e/fd/cc7efdf4-14ab-e1ec-1ad8-de59d71dc868/mzaf_6349972324223921938.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/2c/22/42/2c224295-e7da-4b7b-82e2-841f659ba4a0/17UM1IM15005.rgb.jpg/100x100bb.jpg"},{"a":"Judy Garland","t":"Have Yourself a Merry Little Christmas","y":1944,"g":"a","id":1488849961,"c":1488849765,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1c/42/b5/1c42b508-5e3f-90e4-9ebc-8beeba298328/mzaf_7234842802410710709.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/a7/8d/88/a78d88be-3823-5358-1a5f-8563a4abc0dc/19UM1IM02683.rgb.jpg/100x100bb.jpg"},{"a":"Gene Autry","t":"Rudolph the Red-Nosed Reindeer","y":1949,"g":"a","id":200299291,"c":200299213,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ba/d3/3f/bad33fa8-b1f7-38b0-f5ec-54d1a11c2009/mzaf_17288501670485038322.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/9a/20/2a/9a202ab8-bbdd-7df5-dfd7-7157c489bfb7/mzi.jjfufjvk.jpg/100x100bb.jpg"},{"a":"Perry Como","t":"It's Beginning to Look a Lot Like Christmas","y":1951,"g":"a","id":6786728668,"c":6786728416,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/18/79/eb/1879eb67-dcd2-66dc-f29e-3a86c4a207a9/mzaf_12430115489194472771.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f2/93/93/f293938f-942a-6c30-9cad-7265adb06726/8012861008271.jpg/100x100bb.jpg"},{"a":"Jimmy Boyd","t":"I Saw Mommy Kissing Santa Claus","y":1952,"g":"a","id":468497395,"c":468496727,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0d/b4/0f/0db40fc0-6ad1-fbed-2731-0093ebcaab74/mzaf_18438049063871151849.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/04/66/f4/0466f42b-b93c-7138-3976-4d260c15f459/mzi.fmctrrds.jpg/100x100bb.jpg"},{"a":"Eartha Kitt","t":"Santa Baby","y":1953,"g":"a","id":1540371779,"c":1540371770,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d6/66/4e/d6664eea-48f7-dcc8-7f27-339485d3fc1d/mzaf_11485971583693649654.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/f0/1c/9e/f01c9e20-ef4f-a90c-1583-0fd6f7a3fceb/886448919353.jpg/100x100bb.jpg"},{"a":"Harry Belafonte","t":"Mary's Boy Child","y":1956,"g":"a","id":294902038,"c":294902033,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d7/22/52/d72252fe-e003-87c4-5e6e-70cc931f0fc0/mzaf_7451712741526645610.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/cf/5f/4c/mzi.loxlfaps.jpg/100x100bb.jpg"},{"a":"Elvis Presley","t":"Blue Christmas","y":1957,"g":"a","id":676288368,"c":676288305,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/10/54/19/10541911-f19c-7899-645c-31348dfd80d9/mzaf_2375400625891998116.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/e0/04/02/e0040287-bd23-a030-693b-c48d146de930/886444095303.jpg/100x100bb.jpg"},{"a":"Bobby Helms","t":"Jingle Bell Rock","y":1957,"g":"a","id":1358462132,"c":1358462130,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/02/9c/34/029c34a9-7dd3-497d-2069-7d08c21c3641/mzaf_11113220787373983410.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/e8/18/6b/e8186bf9-5696-e721-b273-a5f173caf8c1/18UMGIM07062.rgb.jpg/100x100bb.jpg"},{"a":"Brenda Lee","t":"Rockin' Around the Christmas Tree","y":1958,"g":"a","id":1442732095,"c":1442732091,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/42/64/65/42646585-b082-e8e3-c9ef-8783f7e2b9da/mzaf_13547397263180915474.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/a3/81/94/a38194ee-2df6-8b03-f9ce-4e4889616d4a/18UMGIM75360.rgb.jpg/100x100bb.jpg"},{"a":"Chuck Berry","t":"Run Rudolph Run","y":1958,"g":"a","id":1443832242,"c":1443831031,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/58/6f/3a/586f3a1f-4ecf-f7b0-4054-d248cad10a64/mzaf_17152062686162825334.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3a/7a/1b/3a7a1ba9-cbbb-8c92-11c9-a29934045529/06UMGIM18712.rgb.jpg/100x100bb.jpg"},{"a":"The Chipmunks","t":"The Chipmunk Song (Christmas Don't Be Late)","y":1958,"g":"a","id":716377994,"c":716376986,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3b/b6/83/3bb6834f-464a-8e9a-48b2-b843d0e6cf8d/mzaf_10108813079427413246.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/af/05/00/af05008d-9fe9-7ab8-8f2e-394177f0a691/13UABIM01687.rgb.jpg/100x100bb.jpg"},{"a":"Dean Martin","t":"Let It Snow! Let It Snow! Let It Snow!","y":1959,"g":"a","id":1440830243,"c":1440830105,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9b/71/7f/9b717f87-132f-4430-df30-ed110e362a60/mzaf_16398154185544131298.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/87/ee/3a/87ee3ae8-dc96-e287-6f1e-2332d4ae4c1d/13UAEIM07388.rgb.jpg/100x100bb.jpg"},{"a":"Andy Williams","t":"It's the Most Wonderful Time of the Year","y":1963,"g":"a","id":468496844,"c":468496727,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/65/08/98/650898a3-7bf1-6416-0ec6-38afab251cf2/mzaf_3607554879919389906.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/04/66/f4/0466f42b-b93c-7138-3976-4d260c15f459/mzi.fmctrrds.jpg/100x100bb.jpg"},{"a":"The Ronettes","t":"Sleigh Ride","y":1963,"g":"a","id":603028925,"c":603028698,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/a1/55/c7/a155c77a-4313-948a-2810-6e8b108957d9/mzaf_8520305143739324269.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/v4/ee/82/45/ee8245ee-feaf-f6ab-9b0f-db836259a7b2/887845482457.jpg/100x100bb.jpg"},{"a":"Darlene Love","t":"Christmas (Baby Please Come Home)","y":1963,"g":"a","id":336037344,"c":336036941,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7c/e3/de/7ce3deef-72e9-1e44-dfed-94d0de893fbb/mzaf_14262259783583334773.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/2e/92/5f/2e925fa4-6a4e-a15e-7cfc-bb3f13f053e1/mzi.ermvbetx.jpg/100x100bb.jpg"},{"a":"The Beach Boys","t":"Little Saint Nick","y":1964,"g":"a","id":1440856020,"c":1440855604,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/40/a5/0a/40a50afc-2c57-8a61-3ddc-19379cce97d1/mzaf_838454616519414201.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/65/0a/39/650a39be-5682-77b8-e98d-7a72285b5602/13UABIM51358.rgb.jpg/100x100bb.jpg"},{"a":"Burl Ives","t":"A Holly Jolly Christmas","y":1964,"g":"a","id":1440815070,"c":1440814412,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b5/ba/57/b5ba5744-8381-7b0f-5c5d-117564bb9bbc/mzaf_13046714248676742941.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/8f/83/4c/8f834c3f-6931-d183-85af-69b269618fd6/14UMGIM50722.rgb.jpg/100x100bb.jpg"},{"a":"Vince Guaraldi Trio","t":"Christmas Time Is Here","y":1965,"g":"a","id":1440949308,"c":1440948781,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/95/08/27/95082778-7760-d05a-20b6-0b452afd18ca/mzaf_1992705069116515315.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/b8/38/ab/b838ab1f-be3d-8992-b2ae-9b2e31cb21b7/12CMGIM34347.rgb.jpg/100x100bb.jpg"},{"a":"Stevie Wonder","t":"What Christmas Means to Me","y":1967,"g":"a","id":1593323801,"c":1593323721,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d2/30/73/d23073bc-fac5-efb1-16b9-047f5c427291/mzaf_11086602157510938229.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/04/d2/82/04d2823b-a575-0da1-1b17-4c3f1c0d0ab9/21UM1IM28786.rgb.jpg/100x100bb.jpg"},{"a":"José Feliciano","t":"Feliz Navidad","y":1970,"g":"a","id":253803285,"c":253802416,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/2c/0a/72/2c0a7209-eaf2-9733-cc9f-c5f5e661f1c3/mzaf_3721108778172653515.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/54/f1/74/mzi.oxggjnna.jpg/100x100bb.jpg"},{"a":"The Jackson 5","t":"Santa Claus Is Coming to Town","y":1970,"g":"a","id":1452949489,"c":1452949481,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a5/2c/f1/a52cf1a9-ba42-beb9-7dc3-8479b2ef4999/mzaf_15601335297301817617.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/89/c0/56/89c05699-ce9c-05f0-bda9-fcb090e27075/19UMGIM10617.rgb.jpg/100x100bb.jpg"},{"a":"Donny Hathaway","t":"This Christmas","y":1970,"g":"a","id":1186725041,"c":1186724865,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/c9/fb/86c9fb1a-7bcb-435b-29b1-14ef4982f2d0/mzaf_16630586593164738362.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/7f/07/e8/7f07e8c8-f72a-002c-7fa6-9e297f4bc645/084247955101.jpg/100x100bb.jpg"},{"a":"John Lennon","t":"Happy Xmas (War Is Over)","y":1971,"g":"a","id":721282590,"c":721272842,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a4/79/fe/a479fed5-6a44-b8f2-c3c8-2778e6901ae1/mzaf_13590576428301466090.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/48/7f/87/487f871a-bf7b-31eb-5b6b-52931e061b79/13UABIM49243.rgb.jpg/100x100bb.jpg"},{"a":"Slade","t":"Merry Xmas Everybody","y":1973,"g":"a","id":6781238591,"c":6781238588,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/33/4a/5d/334a5d3b-76f5-c464-34d6-d8ba02b4774f/mzaf_16045216256200271084.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/bc/14/3a/bc143ad5-9d57-bfaa-ec92-961bdb757984/4050538465952_Cover.jpg/100x100bb.jpg"},{"a":"Elton John","t":"Step Into Christmas","y":1973,"g":"a","id":1445412280,"c":1445412270,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8f/30/a5/8f30a563-081a-9388-005a-e63f1b5bdc16/mzaf_11132851200689499640.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/62/5a/b8/625ab8de-ac53-b8d2-9248-67ac3e4bc53a/18UMGIM80372.rgb.jpg/100x100bb.jpg"},{"a":"Paul McCartney","t":"Wonderful Christmastime","y":1979,"g":"a","id":1593323819,"c":1593323721,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ed/7d/c3/ed7dc3c0-1296-9ac0-5511-565ee4ffff7c/mzaf_7512672828020691003.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/04/d2/82/04d2823b-a575-0da1-1b17-4c3f1c0d0ab9/21UM1IM28786.rgb.jpg/100x100bb.jpg"},{"a":"Wham!","t":"Last Christmas","y":1984,"g":"a","id":6844176737,"c":6844172505,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/45/a9/7f/45a97f70-b5f3-b611-776b-c1b0bc910deb/mzaf_1768234413537984224.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/95/4d/e4/954de4f2-f56b-96f2-3efd-a5202e9a0372/196875071815.jpg/100x100bb.jpg"},{"a":"Band Aid","t":"Do They Know It's Christmas?","y":1984,"g":"a","id":1445001424,"c":1445001415,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/10/40/70/104070d6-8a7c-1dd4-c512-89f4df7fa4bb/mzaf_10285386766219844086.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/99/4f/55/994f5500-c7be-26c5-deff-4e33d9df7ae2/06UMGIM39644.rgb.jpg/100x100bb.jpg"},{"a":"Queen","t":"Thank God It's Christmas","y":1984,"g":"a","id":6781461599,"c":6781461206,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c9/f5/ab/c9f5abb9-1699-4bd6-e4b6-aeeecdff91c1/mzaf_2346532812641543048.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/34/38/5c/34385cb8-81bf-5c7f-993d-103bcf4a7cfa/602527717661.jpg/100x100bb.jpg"},{"a":"Shakin' Stevens","t":"Merry Christmas Everyone","y":1985,"g":"a","id":347010852,"c":347010666,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/ac/39/71/ac397116-db0a-fdaf-00d5-23f0648c05c1/mzaf_10937831480077566253.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/1a/fc/7f/mzi.znxgldzx.jpg/100x100bb.jpg"},{"a":"The Pogues","t":"Fairytale of New York","y":1987,"g":"a","id":763737221,"c":763737033,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cb/75/5c/cb755cdf-dfac-5fae-6b2d-ba24b8d73156/mzaf_5882176944482116937.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/4d/97/09/4d970976-6e6f-1068-5ac3-3982c4306266/825646341849.jpg/100x100bb.jpg"},{"a":"Run-DMC","t":"Christmas in Hollis","y":1987,"g":"a","id":251085737,"c":251085283,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a5/70/36/a57036e2-b7ba-1c19-13b9-7025a3f2cd3f/mzaf_15175093160605342765.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/d2/2f/33/d22f33bc-55e6-182c-182e-d0b609d8174e/828766955927.jpg/100x100bb.jpg"},{"a":"Mariah Carey","t":"All I Want for Christmas Is You","y":1994,"g":"a","id":1480780254,"c":1480780245,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e7/66/cb/e766cb32-d698-622b-578d-b6958226a113/mzaf_10070581768790620458.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/1f/db/b1/1fdbb174-b7f3-2cb9-1e28-83e8137b95ae/886447958520.jpg/100x100bb.jpg"},{"a":"Céline Dion","t":"O Holy Night","y":1998,"g":"a","id":1537178736,"c":1537178490,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ba/8b/cd/ba8bcd52-cb6f-e55d-974f-db652768b4a1/mzaf_3405981636975920822.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/a1/19/40/a11940e9-2bf4-7d56-df1d-47fe7c736d7e/886448694656.jpg/100x100bb.jpg"},{"a":"*NSYNC","t":"Merry Christmas, Happy Holidays","y":1998,"g":"a","id":295831435,"c":295831430,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4d/99/e2/4d99e285-37cb-f376-f7ca-5da711c46629/mzaf_17024949914358523558.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/d0/ff/5c/mzi.lonxuwhb.jpg/100x100bb.jpg"},{"a":"Destiny's Child","t":"8 Days of Christmas","y":2001,"g":"a","id":266735711,"c":266735689,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f3/67/4c/f3674c33-a5d6-2a44-6fa7-ef0e48246e68/mzaf_14833887808040818278.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music/c5/cd/c3/mzi.uhdzmfjg.jpg/100x100bb.jpg"},{"a":"Coldplay","t":"Christmas Lights","y":2010,"g":"a","id":693526009,"c":693525980,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f9/b0/e0/f9b0e068-29c8-ef10-7e57-6c2a9656f33d/mzaf_11668376369653060732.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/51/a3/c6/51a3c6b0-e243-7330-b27b-67bd625ff4ec/5099907194658.jpg/100x100bb.jpg"},{"a":"Michael Bublé","t":"It's Beginning to Look a Lot Like Christmas","y":2011,"g":"a","id":669854831,"c":669854820,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ff/95/6a/ff956a33-6a60-935a-f33f-3152fbb452fe/mzaf_869252610755700544.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/37/2d/6e/372d6e16-7a32-91f0-1a03-0f2d9dbe389e/093624942788.jpg/100x100bb.jpg"},{"a":"Justin Bieber","t":"Mistletoe","y":2011,"g":"a","id":1472483357,"c":1472483355,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/09/82/d1/0982d14f-48df-da30-5b65-82a83b37bba9/mzaf_10452321403300470484.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/cf/6d/a0/cf6da05c-5c3a-3eb0-1cbc-f0c0263df0ce/11UMGIM34123.rgb.jpg/100x100bb.jpg"},{"a":"Kelly Clarkson","t":"Underneath the Tree","y":2013,"g":"a","id":721070716,"c":721070712,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/23/3f/97/233f97ed-ee2c-d1bf-9b22-fcd0d7e5e03c/mzaf_6523887924906122085.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c0/a7/e8/c0a7e896-c5ad-17e6-e0fe-b6c4378b6eb7/886444217446.jpg/100x100bb.jpg"},{"a":"Ariana Grande","t":"Santa Tell Me","y":2014,"g":"a","id":1444319982,"c":1444319981,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6b/d2/1d/6bd21d64-998e-592a-2b7e-f1a42674ce80/mzaf_1649361025127586646.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/60/c8/2b/60c82b22-cd58-cdcd-5b51-6fad7a8b7055/14UMGIM55455.rgb.jpg/100x100bb.jpg"},{"a":"Pentatonix","t":"Mary, Did You Know?","y":2014,"g":"a","id":1538063179,"c":1538062758,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/57/de/91/57de91c1-e7f7-acca-35af-e830137e0acc/mzaf_7270193117331550485.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/71/39/5d/71395d2d-54d4-b140-c66b-e9907b193113/886448749523.jpg/100x100bb.jpg"},{"a":"Sia","t":"Snowman","y":2017,"g":"a","id":1440098017,"c":1440098012,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2e/4c/43/2e4c43fb-efc6-4ea4-ffd2-141511e9a69e/mzaf_11409859438872626218.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/85/c3/21/85c32113-1c4c-571c-7602-88f568d8081c/075679861016.jpg/100x100bb.jpg"},{"a":"Gwen Stefani","t":"You Make It Feel Like Christmas","y":2017,"g":"a","id":1440902881,"c":1440902862,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2e/96/76/2e967676-4572-2678-d81c-6d68577afa5e/mzaf_3854346475877891725.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/6c/0d/cc/6c0dcc73-55ff-aeb2-e543-acc83581dbe7/17UM1IM23929.rgb.jpg/100x100bb.jpg"},{"a":"Taylor Swift","t":"Christmas Tree Farm","y":2019,"g":"a","id":1490369895,"c":1490369893,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b8/8e/9a/b88e9a9f-f155-cfc7-619a-fc76d13bbb9d/mzaf_3447832727128002030.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/ca/55/5a/ca555a0e-c360-26e6-437d-098b0089482a/19UM1IM09492.rgb.jpg/100x100bb.jpg"},{"a":"Ed Sheeran","t":"Merry Christmas","y":2021,"g":"a","id":1597450885,"c":1597450880,"p":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b4/6a/a3/b46aa311-549e-2a44-775f-a28690525a69/mzaf_12409963967713336352.plus.aac.p.m4a","art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/f4/22/23/f42223bc-9636-239d-83ba-95313f0c3f8a/190296347870.jpg/100x100bb.jpg"}];
+const KEY='palmares-noel-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}},del(){try{localStorage.removeItem(KEY)}catch(e){}}};
+
+let S=null; // {players:[{name,cards:[i]}], deck:[i], cur, song, sel, filter, phase}
+let names=['',''];
+let filter='all';
+
+function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id)}
+function sheet(id,on){$(id).classList.toggle('on',on)}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
+function save(){if(S)store.set(S)}
+const pool=f=>SONGS.map((s,i)=>i).filter(i=>f==='all'||(f==='franco'?SONGS[i].g!=='a':SONGS[i].g==='a'));
+
+/* ---------- Setup ---------- */
+function renderPlayers(){
+  $('plist').innerHTML=names.map((n,i)=>`<div class="pl"><input id="p${i}" value="${esc(n)}" placeholder="Joueur ${i+1}" maxlength="20" autocomplete="off" enterkeyhint="next" aria-label="Nom du joueur ${i+1}"><button type="button" data-rm="${i}" aria-label="Retirer le joueur ${i+1}" ${names.length<=1?'disabled':''}>×</button></div>`).join('');
+  $('addp').hidden=names.length>=10;
+}
+$('plist').addEventListener('input',e=>{const i=+e.target.id.slice(1);if(!isNaN(i))names[i]=e.target.value});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;names.splice(+b.dataset.rm,1);renderPlayers()});
+$('addp').onclick=()=>{names.push('');renderPlayers();$('p'+(names.length-1)).focus()};
+$('filt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;for(const c of $('filt').children)c.setAttribute('aria-pressed',c===b);poolInfo()};
+function poolInfo(){$('poolinfo').textContent=pool(filter).length+' chansons dans le paquet.'}
+
+$('start').onclick=()=>{
+  unlock();
+  const ps=names.map((n,i)=>n.trim()||'Joueur '+(i+1));
+  const deck=shuffle(pool(filter));
+  if(deck.length<ps.length+1){toast('Pas assez de chansons pour ce choix.');return}
+  S={players:ps.map(name=>({name,cards:[deck.pop()]})),deck,cur:0,song:null,sel:null,filter,phase:'pass'};
+  save();toPass();
+};
+$('resume').onclick=()=>{unlock();S=store.get();if(!S){$('resume').hidden=true;return}S.phase==='turn'||S.phase==='reveal'?toTurn(true):toPass()};
+$('tsnd').onclick=async()=>{
+  const st=$('tst');unlock();st.textContent='Test en cours…';
+  const i=Math.floor(Math.random()*SONGS.length),r=await load(i);
+  if(r.err==='gone'){st.textContent='Extrait introuvable, réessaie.';return}
+  au.src=r.url||SONGS[i].p;au.dataset.k='test';
+  try{await au.play();st.textContent='Le son fonctionne.';setTimeout(()=>{if(au.dataset.k==='test')au.pause();drop(i)},4000)}
+  catch(e){st.textContent=e&&e.name==='NotAllowedError'?'Touche encore une fois le bouton.':"Le son ne passe pas ici. Ouvre le jeu directement dans Chrome, pas dans un aperçu de fichier. ("+(r.err||'')+' '+(e&&e.name)+')'}
+};
+
+/* ---------- Pass ---------- */
+function toPass(){
+  stop();S.phase='pass';S.sel=null;
+  if(S.song==null&&S.deck.length)S.song=S.deck.pop();
+  save();
+  const p=S.players[S.cur];
+  $('pname').textContent=p.name;
+  $('pmini').innerHTML=S.players.map(q=>`<span>${esc(q.name)} <b>${q.cards.length}</b></span>`).join('');
+  show('pass');
+  if(S.song!=null)attach(S.song);
+}
+$('go').onclick=()=>{
+  if(S.song==null){endGame();return}
+  S.phase='turn';S.sel=null;save();toTurn(false);playNow();
+};
+$('pscores').onclick=()=>openScores();
+
+/* ---------- Turn ---------- */
+function sorted(p){return p.cards.slice().sort((a,b)=>SONGS[a].y-SONGS[b].y)}
+function toTurn(resumed){
+  const p=S.players[S.cur];
+  $('tname').textContent=p.name;
+  $('tcnt').textContent=p.cards.length+(p.cards.length>1?' cartes':' carte');
+  $('err').hidden=true;
+  renderTL();show('turn');
+  if(resumed){$('stat').textContent='Touche ▶ pour écouter';attach(S.song)}
+  if(S.phase==='reveal')reveal(true);
+}
+function cardHTML(i){const s=SONGS[i];return `<div class="card"><div class="yr">${s.y}</div><div class="tx"><b>${esc(s.t)}</b><small>${esc(s.a)}</small></div></div>`}
+function renderTL(){
+  const tl=sorted(S.players[S.cur]);
+  let h='';
+  for(let k=0;k<=tl.length;k++){
+    const lab=tl.length===0?'Ici':k===0?'Avant '+SONGS[tl[0]].y:k===tl.length?'Après '+SONGS[tl[k-1]].y:'Entre '+SONGS[tl[k-1]].y+' et '+SONGS[tl[k]].y;
+    h+=S.sel===k?`<button type="button" class="slot sel" data-k="${k}" aria-label="${lab}, choisi"><span>?</span></button>`:`<button type="button" class="slot" data-k="${k}" aria-label="${lab}"><span>Ici</span></button>`;
+    if(k<tl.length)h+=cardHTML(tl[k]);
+  }
+  $('tl').innerHTML=h;
+  const v=$('valid');v.disabled=S.sel==null;v.textContent=S.sel==null?'Choisis un endroit':'Valider';
+}
+$('tl').addEventListener('click',e=>{const b=e.target.closest('.slot');if(!b||S.phase!=='turn')return;S.sel=+b.dataset.k;save();renderTL()});
+
+/* ---------- Audio ----------
+   Apple serves previews labelled audio/x-m4p, which iPhone browsers may refuse.
+   So each preview is downloaded first and replayed as audio/mp4 from memory. */
+const au=new Audio();au.preload='auto';
+const cache=new Map();
+let unlocked=false,gone=0;
+const silent=(()=>{const n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))})();
+function unlock(){if(unlocked)return;unlocked=true;au.src=silent;au.dataset.k='silent';const p=au.play();if(p&&p.catch)p.catch(()=>{})}
+async function fetchJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+async function refresh(s){try{const r=await fetchJSON('https://itunes.apple.com/lookup?country=CA&id='+s.id);const h=r.results&&r.results.find(x=>x.previewUrl);if(h&&h.previewUrl!==s.p){s.p=h.previewUrl;return true}}catch(e){}return false}
+async function fetchAudio(i){
+  const s=SONGS[i];
+  for(let a=0;a<2;a++){
+    let r;
+    try{r=await fetch(s.p)}catch(e){return {err:'net'}}
+    if(r.ok){try{const b=await r.blob();if(b.size>2000)return {url:URL.createObjectURL(new Blob([b],{type:'audio/mp4'}))}}catch(e){return {err:'net'}}}
+    if(a===0&&await refresh(s))continue;
+    return {err:'gone'};
+  }
+  return {err:'gone'};
+}
+function load(i){if(!cache.has(i))cache.set(i,fetchAudio(i));return cache.get(i)}
+function drop(i){const c=cache.get(i);cache.delete(i);if(c)c.then(r=>{if(r&&r.url)URL.revokeObjectURL(r.url)})}
+const ready=i=>i!=null&&(au.dataset.k===String(i)||au.dataset.k==='d'+i);
+async function attach(i){
+  const r=await load(i);
+  if(!S||S.song!==i)return false;
+  if(ready(i))return true;
+  if(r.url){au.src=r.url;au.dataset.k=String(i);$('prog').style.width='0';return true}
+  if(r.err==='net'){au.src=SONGS[i].p;au.dataset.k='d'+i;$('prog').style.width='0';return true}
+  drop(i);gone++;
+  if(gone>=3){if(S.phase==='turn')blocked('(extraits introuvables)');return false}
+  if(S.phase!=='turn'){S.song=S.deck.length?S.deck.pop():null;save();if(S.song!=null)attach(S.song);return false}
+  nextSong('Extrait introuvable, on prend une autre chanson.');
+  return false;
+}
+function doPlay(){const p=au.play();if(p&&p.catch)p.catch(e=>{if(!e)return;if(e.name==='NotAllowedError'){$('stat').textContent='Touche ▶ pour écouter';setPlaying(false)}else if(e.name==='NotSupportedError'&&S&&S.phase==='turn'&&au.dataset.k==='d'+S.song)blocked('(code '+(au.error?au.error.code:4)+')')})}
+function playNow(){
+  const i=S.song;
+  if(ready(i)){unlocked=true;doPlay();return}
+  unlock();$('stat').textContent='Chargement…';
+  attach(i).then(ok=>{if(ok&&S&&S.song===i&&S.phase!=='pass')doPlay()});
+}
+function nextSong(msg,keep){
+  const old=S.song;stop();drop(old);if(keep)S.deck.unshift(old);
+  if(!S.deck.length){endGame();return}
+  S.song=S.deck.pop();S.sel=null;save();renderTL();toast(msg);
+  attach(S.song).then(ok=>{if(ok)doPlay()});
+}
+function blocked(why){setPlaying(false);$('stat').textContent='Le son ne passe pas';$('errwhy').textContent=why;$('err').hidden=false}
+function setPlaying(on){$('tt').classList.toggle('spin',on);$('pico').innerHTML=on?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4.5v15l13-7.5z"/>';$('play').setAttribute('aria-label',on?'Pause':"Écouter l'extrait")}
+function stop(){au.pause();setPlaying(false)}
+const real=()=>S&&ready(S.song);
+$('play').onclick=()=>{
+  $('err').hidden=true;
+  if(real()&&!au.paused){stop();$('stat').textContent='En pause';return}
+  if(real()&&au.duration&&au.currentTime>=au.duration-0.2)au.currentTime=0;
+  playNow();
+};
+$('retry').onclick=()=>{$('err').hidden=true;gone=0;drop(S.song);au.removeAttribute('src');au.dataset.k='';playNow()};
+au.addEventListener('playing',()=>{if(!real())return;gone=0;setPlaying(true);$('stat').textContent='Ça joue…'});
+au.addEventListener('pause',()=>{if(real())setPlaying(false)});
+au.addEventListener('ended',()=>{if(!real())return;setPlaying(false);$('stat').textContent='Fini. Touche ▶ pour réécouter'});
+au.addEventListener('timeupdate',()=>{if(real()&&au.duration)$('prog').style.width=(au.currentTime/au.duration*100)+'%'});
+au.addEventListener('error',()=>{
+  const k=au.dataset.k,i=S&&S.song;
+  if(i==null||k==='silent'||k==='test'||!au.error)return;
+  if(k===String(i)){au.src=SONGS[i].p;au.dataset.k='d'+i;if(S.phase==='turn')doPlay();return}
+  if(k==='d'+i&&S.phase==='turn')blocked('(code '+au.error.code+')');
+});
+
+/* validate */
+$('valid').onclick=()=>{if(S.sel==null)return;S.phase='reveal';
+  const p=S.players[S.cur],tl=sorted(p),y=SONGS[S.song].y,k=S.sel;
+  const ok=(k===0||SONGS[tl[k-1]].y<=y)&&(k===tl.length||y<=SONGS[tl[k]].y);
+  S.ok=ok;if(ok)p.cards.push(S.song);save();reveal(false)};
+function reveal(resumed){
+  const s=SONGS[S.song],ok=S.ok,p=S.players[S.cur];
+  $('rtitle').className='res '+(ok?'ok':'ko');
+  $('rtitle').textContent=ok?'Bien placé !':'Raté !';
+  const art=s.art?s.art.replace('100x100bb','300x300bb'):'';
+  const am=s.c&&s.id?`https://music.apple.com/ca/album/${s.c}?i=${s.id}`:'';
+  $('rcard').innerHTML=(art?`<img src="${esc(art)}" alt="" loading="lazy">`:'')+`<div><div class="yr">${s.y}</div><b>${esc(s.t)}</b><small>${esc(s.a)}</small>${am?`<a href="${esc(am)}" target="_blank" rel="noopener">Écouter sur Apple Music</a>`:''}</div>`;
+  let why;
+  if(ok)why=p.name+' a maintenant '+p.cards.length+' cartes.';
+  else{const tl=sorted(p),y=s.y;let k=0;while(k<tl.length&&SONGS[tl[k]].y<=y)k++;
+    why=k===0?'Elle allait avant '+SONGS[tl[0]].y+'.':k===tl.length?'Elle allait après '+SONGS[tl[k-1]].y+'.':'Elle allait entre '+SONGS[tl[k-1]].y+' et '+SONGS[tl[k]].y+'.';why+=' La carte est perdue.'}
+  $('rwhy').textContent=why;
+  sheet('reveal',true);$('next').focus();
+  if(S.deck.length)load(S.deck[S.deck.length-1]);
+}
+$('next').onclick=()=>{sheet('reveal',false);stop();drop(S.song);S.song=null;S.cur=(S.cur+1)%S.players.length;S.ok=null;save();toPass()};
+
+/* scores */
+function scoreRows(hl){return S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.cards.length-a.cards.length).map((p,r)=>`<li class="${hl&&p.i===S.cur?'cur':''}"><span class="yr">${r+1}</span><span>${esc(p.name)}</span><span class="n">${p.cards.length}</span></li>`).join('')}
+function openScores(){
+  $('sclist').innerHTML=scoreRows(true);
+  $('decknote').textContent=S.deck.length+' chansons restantes dans le paquet.';
+  $('skip').hidden=S.phase!=='turn';
+  sheet('scores',true);$('sclose').focus();
+}
+$('menu').onclick=openScores;
+$('sclose').onclick=()=>sheet('scores',false);
+$('skip').onclick=()=>{sheet('scores',false);$('err').hidden=true;gone=0;nextSong('Nouvelle chanson.',true)};
+$('finish').onclick=()=>{sheet('scores',false);endGame()};
+function endGame(){
+  stop();sheet('reveal',false);
+  const best=Math.max(...S.players.map(p=>p.cards.length));
+  const w=S.players.filter(p=>p.cards.length===best).map(p=>p.name);
+  $('endmsg').textContent=(w.length>1?'Égalité entre '+w.slice(0,-1).join(', ')+' et '+w[w.length-1]:w[0]+' gagne')+' avec '+best+' cartes.';
+  $('endsc').innerHTML=scoreRows(false);
+  names=S.players.map(p=>p.name);
+  store.del();S=null;show('end');
+}
+$('again').onclick=()=>{renderPlayers();$('resume').hidden=true;show('setup')};
+for(const id of ['reveal','scores'])$(id).addEventListener('click',e=>{if(e.target.id==='scores')sheet('scores',false)});
+
+/* boot */
+const saved=store.get();
+if(saved&&saved.players&&saved.players.length){$('resume').hidden=false;names=saved.players.map(p=>p.name)}
+renderPlayers();poolInfo();
+}
+</script>
+</body>
+</html>

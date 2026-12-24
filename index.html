@@ -21,7 +21,7 @@ h1,h2,.yr{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;
 .scr{position:fixed;inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 .scr.on{display:flex}
 .wrap{width:100%;max-width:560px;margin:0 auto;padding:0 18px}
-.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 22px;border-radius:16px;background:var(--acc);color:#1b0d08;font-weight:800;font-size:18px;width:100%;transition:transform .1s}
+.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 22px;border-radius:16px;background:var(--acc);color:#1b0d08;font-weight:800;font-size:18px;width:100%;transition:transform .1s}
 .btn:active{transform:scale(.97)}
 .btn:disabled{background:var(--bg3);color:var(--mute);cursor:default}
 .btn.ghost{background:var(--bg2);color:var(--ink)}
@@ -176,6 +176,7 @@ h1,h2,.yr{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;
       <button class="btn" id="start" type="button">Commencer</button>
       <button class="btn ghost" id="resume" type="button" hidden>Reprendre la partie</button>
       <p class="note">Extraits de 30 secondes fournis par Apple Music. L'année est celle de la première sortie de la chanson.</p>
+      <a class="btn ghost" id="alt" href="noel/">Jouer la version Noël</a>
     </div>
   </div>
 </section>
